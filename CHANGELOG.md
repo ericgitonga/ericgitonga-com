@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.7.2] - 2026-12-08
+
+### Changed
+- Updated Diffs (`/diffs`) project portfolio in `src/Views/hub/diffs.php` and `apps/hub/diffs.html`:
+  - Added Societies Elections (`https://elections.ericgitonga.com`).
+- Added unit test verifying Diffs portfolio platform entries.
+
 ## [0.7.1] - 2026-11-27
 
 ### Added

@@ -345,6 +345,18 @@ it('Navbar renders exact plates on left and utility links on right across all la
     assertTrue(str_contains($renderedNavbar, 'aria-current="page">DAUBS</a>'), 'DAUBS should have aria-current');
 });
 
+it('Diffs view lists all active portfolio platforms including Societies Elections', function () {
+    ob_start();
+    require dirname(__DIR__) . '/src/Views/hub/diffs.php';
+    $renderedDiffs = ob_get_clean();
+
+    assertTrue(str_contains($renderedDiffs, 'https://ndingifoundation.org'), 'Contains Ndingi Foundation');
+    assertTrue(str_contains($renderedDiffs, 'https://www.menletstalk.co.ke'), 'Contains Men Let\'s Talk');
+    assertTrue(str_contains($renderedDiffs, 'https://www.busherianbiasharas.com'), 'Contains Busherian Biasharas');
+    assertTrue(str_contains($renderedDiffs, 'https://elections.ericgitonga.com'), 'Contains Societies Elections');
+    assertTrue(str_contains($renderedDiffs, 'societies<span class="slash">/</span>elections'), 'Contains societies/elections label');
+});
+
 // ── 11. Security & Kenya DPA 2019 Remediations (#24-#32) ─────────────────────
 it('AntiSpamGate enforces per-IP 15-minute rate quota (<= 2 / 15m)', function () {
     $ip = '10.194.2.55';

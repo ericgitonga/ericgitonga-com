@@ -178,7 +178,7 @@ final class ShopController
         }
 
         // Layer 1-5: Anti-Spam Gate Verification (#28, H03)
-        $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        $clientIp = AntiSpamGate::resolveClientIp();
         $verify = AntiSpamGate::verifySubmission($_POST, $clientIp);
         if (!$verify['valid']) {
             http_response_code(400);

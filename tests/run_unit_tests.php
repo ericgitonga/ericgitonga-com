@@ -445,6 +445,55 @@ it('Database schema initializes orders table and stores order atomically', funct
     assertEquals(15000, (int)$order['amount']);
 });
 
+it('AntiSpamGate::resolveClientIp trusts CF-Connecting-IP strictly from published Cloudflare CIDRs (#34)', function () {
+    $origRemote = $_SERVER['REMOTE_ADDR'] ?? null;
+    $origCf = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? null;
+    try {
+        // Untrusted peer attempting to spoof CF-Connecting-IP -> ignored
+        $_SERVER['REMOTE_ADDR'] = '41.90.42.10';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.99';
+        assertTrue(!AntiSpamGate::isTrustedCloudflareProxy('41.90.42.10'), 'Ordinary ISP IP is not a Cloudflare proxy');
+        assertEquals('41.90.42.10', AntiSpamGate::resolveClientIp());
+
+        // Trusted Cloudflare IPv4 proxy -> resolves visitor IP
+        $_SERVER['REMOTE_ADDR'] = '104.21.66.51';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '102.215.32.7';
+        assertTrue(AntiSpamGate::isTrustedCloudflareProxy('104.21.66.51'), 'Cloudflare IPv4 CIDR is trusted');
+        assertEquals('102.215.32.7', AntiSpamGate::resolveClientIp());
+
+        // Trusted Cloudflare IPv6 proxy -> resolves visitor IPv6
+        $_SERVER['REMOTE_ADDR'] = '2606:4700:3030::6815:4233';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '2c0f:fe38:2201::42';
+        assertTrue(AntiSpamGate::isTrustedCloudflareProxy('2606:4700:3030::6815:4233'), 'Cloudflare IPv6 CIDR is trusted');
+        assertEquals('2c0f:fe38:2201::42', AntiSpamGate::resolveClientIp());
+
+        // Dual-stack IPv4-mapped IPv6 Cloudflare peer -> unwraps cleanly
+        $_SERVER['REMOTE_ADDR'] = '::ffff:172.67.156.250';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '::ffff:197.232.10.22';
+        assertEquals('197.232.10.22', AntiSpamGate::resolveClientIp());
+
+        // Malformed CF-Connecting-IP from Cloudflare proxy -> falls back to REMOTE_ADDR
+        $_SERVER['REMOTE_ADDR'] = '172.67.156.250';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = 'bad-ip-header';
+        assertEquals('172.67.156.250', AntiSpamGate::resolveClientIp());
+
+        // Missing REMOTE_ADDR -> defaults to 127.0.0.1
+        unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP']);
+        assertEquals('127.0.0.1', AntiSpamGate::resolveClientIp());
+    } finally {
+        if ($origRemote === null) {
+            unset($_SERVER['REMOTE_ADDR']);
+        } else {
+            $_SERVER['REMOTE_ADDR'] = $origRemote;
+        }
+        if ($origCf === null) {
+            unset($_SERVER['HTTP_CF_CONNECTING_IP']);
+        } else {
+            $_SERVER['HTTP_CF_CONNECTING_IP'] = $origCf;
+        }
+    }
+});
+
 echo "\n────────────────────────────────────────────────────────────\n";
 echo "Tests Passed: {$passed} | Tests Failed: {$failed}\n";
 echo "────────────────────────────────────────────────────────────\n";

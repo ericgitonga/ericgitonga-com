@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.7.3] - 2026-12-16
+
+### Added
+- **Spoof-Proof Cloudflare Real-IP Resolution (`src/Security/AntiSpamGate.php`, `src/Controllers/ContactController.php`, `src/Controllers/ShopController.php`, `tests/run_unit_tests.php`)** (#34):
+  - Added `AntiSpamGate::normalizeIp()`, `AntiSpamGate::ipInCidr()`, `AntiSpamGate::isTrustedCloudflareProxy()`, and `AntiSpamGate::resolveClientIp()` covering all 15 published Cloudflare IPv4 CIDRs and 7 IPv6 CIDRs with dual-stack IPv4-mapped IPv6 unwrapping.
+  - Updated `ContactController::submit()` and `ShopController::checkout()` to resolve client IPs through `AntiSpamGate::resolveClientIp()`, trusting `HTTP_CF_CONNECTING_IP` strictly from published Cloudflare proxy CIDRs and ignoring spoofed headers from untrusted origins.
+  - Added unit test coverage verifying trusted Cloudflare IPv4/IPv6/mapped peers, spoofed header rejection, and malformed header fallback.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed

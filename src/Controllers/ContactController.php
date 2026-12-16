@@ -17,7 +17,7 @@ final class ContactController
             return;
         }
 
-        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        $ip = AntiSpamGate::resolveClientIp();
         $verify = AntiSpamGate::verifySubmission($_POST, $ip);
         if (!$verify['valid']) {
             http_response_code(400);

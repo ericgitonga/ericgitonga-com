@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.8.0] - 2026-12-22
+
+### Added
+- **Self-Hosted Substack Blog Migration (#36)**:
+  - Migrated all 14 published posts (2018–2025) from `ericgitonga.substack.com` verbatim into both `content/blog/` and `apps/hub/blog/posts/`, stripping Substack UI chrome, cleaning legacy Medium hash suffixes from slugs, extracting embedded GitHub Gists into native fenced code blocks, and converting YouTube/Vimeo embeds into clean links.
+  - Added reusable RSS importer `scripts/import_substack.py` that downloads and web-optimizes all embedded post images locally under `/assets/blog/<slug>/` (identical copies in `public/assets/blog/` and `apps/hub/assets/blog/`, avoiding any `public/blog/` Apache rewrite collision).
+  - Generated RSS 2.0 feed at `/feed.xml` (`apps/hub/feed.xml` and `public/feed.xml`) with `<link rel="alternate" type="application/rss+xml">` discovery and a subtle RSS link on `/blog`.
+  - Updated `welcome.md` and `apps/hub/blog/MIGRATION.md` to reflect the completed migration and future publishing workflow.
+- **PHP Markdown Engine & View Enhancements (`src/Services/MarkdownParser.php`, `src/Views/blog/{index,post}.php`) (#36)**:
+  - Extracted fenced code blocks and inline code into protected placeholders before applying Markdown transforms so `#` comments, `*` operators, and blank lines inside code blocks remain intact.
+  - Added protocol-validated Markdown image rendering (`<figure class="post-figure">`), ordered lists, horizontal rules, and multi-line grouped blockquotes while preserving all M04 active-element and unsafe-protocol sanitizations.
+  - Styled headings, lists, links, blockquotes, rules, code blocks, and responsive images to match the site's design tokens.
+- **Static Hub Builder Sync (`apps/hub/scripts/build_blog.py`) (#36)**:
+  - Synced the generated hub blog pages to the current 5-plate topbar (`ERIC GITONGA` | `Dudus Drops Daguerreotypes Daubs Diffs` | `Bio Blog Shop Contact`), added HTML attribute escaping, lazy-loading images, and RSS 2.0 feed generation.
+- **Automated Blog Tests (`tests/run_unit_tests.php`) (#36)**:
+  - Added unit tests covering protected code blocks, images, lists, blockquotes, horizontal rules, XSS stripping, all 15 posts, local image integrity on both stacks, zero Substack CDN/CTA remnants, and valid RSS feeds.
+
 ## [0.7.3] - 2026-12-16
 
 ### Added

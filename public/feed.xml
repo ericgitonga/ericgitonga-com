@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Eric Gitonga — Blog</title>
+    <link>https://ericgitonga.com/blog</link>
+    <description>Tech and art — software, photography, drawing, watercolour, and dudus.</description>
+    <language>en</language>
+    <lastBuildDate>Tue, 22 Dec 2026 11:23:17 +0000</lastBuildDate>
+    <atom:link href="https://ericgitonga.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Welcome to the in-house blog</title>
+      <link>https://ericgitonga.com/blog/welcome</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/welcome</guid>
+      <pubDate>Fri, 11 Sep 2026 12:00:00 +0000</pubDate>
+      <description>Why this blog moved off Substack and onto ericgitonga.com/blog, and what's now here.</description>
+    </item>
+    <item>
+      <title>Prompting Like A Boss!</title>
+      <link>https://ericgitonga.com/blog/prompting-like-a-boss</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/prompting-like-a-boss</guid>
+      <pubDate>Fri, 09 May 2025 12:00:00 +0000</pubDate>
+      <description>From Messy Process to Efficient Development: How Claude Helped Improve My Prompting</description>
+    </item>
+    <item>
+      <title>Converting From CSV to SHP in R.</title>
+      <link>https://ericgitonga.com/blog/converting-from-csv-to-shp-in-r</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/converting-from-csv-to-shp-in-r</guid>
+      <pubDate>Wed, 03 Aug 2022 12:00:00 +0000</pubDate>
+      <description>As I was going through a tutorial on doing geospatial data analysis in R, I came across a situation where I had collected my own data, and I needed to convert the CSV file into a SHP file.</description>
+    </item>
+    <item>
+      <title>Are You In?</title>
+      <link>https://ericgitonga.com/blog/are-you-in</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/are-you-in</guid>
+      <pubDate>Mon, 04 Oct 2021 12:00:00 +0000</pubDate>
+      <description>Sub-setting DataFrame rows.</description>
+    </item>
+    <item>
+      <title>Fantasy SciFi Census!</title>
+      <link>https://ericgitonga.com/blog/fantasy-sci-fi-census</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/fantasy-sci-fi-census</guid>
+      <pubDate>Sat, 04 Sep 2021 12:00:00 +0000</pubDate>
+      <description>Automating the processing of Excel files</description>
+    </item>
+    <item>
+      <title>Reminisce</title>
+      <link>https://ericgitonga.com/blog/reminisce</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/reminisce</guid>
+      <pubDate>Mon, 30 Aug 2021 12:00:00 +0000</pubDate>
+      <description>Well, it brings back memories of a time over a decade and a half ago when photography was something magical and alive in me. When I ate, breathed, drank, slept, walked…</description>
+    </item>
+    <item>
+      <title>Closing the Creative Gap</title>
+      <link>https://ericgitonga.com/blog/the-gap</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/the-gap</guid>
+      <pubDate>Sun, 11 Jul 2021 12:00:00 +0000</pubDate>
+      <description>Bridging ambition and work.</description>
+    </item>
+    <item>
+      <title>Processing Videos with MoviePy</title>
+      <link>https://ericgitonga.com/blog/processing-videos-with-moviepy</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/processing-videos-with-moviepy</guid>
+      <pubDate>Mon, 05 Jul 2021 12:00:00 +0000</pubDate>
+      <description>There are a number of video editing tools around. Some are graphical user interface based tools, while others are command line based tools. A number allow you to batch together…</description>
+    </item>
+    <item>
+      <title>Dates and Times with pandas.DatetimeIndex</title>
+      <link>https://ericgitonga.com/blog/dates-and-times-with-pandas-datetimeindex</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/dates-and-times-with-pandas-datetimeindex</guid>
+      <pubDate>Thu, 24 Jun 2021 12:00:00 +0000</pubDate>
+      <description>When working with data, one task that we might have to deal with often is manipulation of dates and times. The format provided in the dataset may not always be one which we can…</description>
+    </item>
+    <item>
+      <title>Parsing a Text Column with Python</title>
+      <link>https://ericgitonga.com/blog/parsing-a-text-column-with-python</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/parsing-a-text-column-with-python</guid>
+      <pubDate>Wed, 19 May 2021 12:00:00 +0000</pubDate>
+      <description>I recently had a project where I scraped salary data from Glassdoor.</description>
+    </item>
+    <item>
+      <title>Calculated Values in New Column with Pandas and SQL</title>
+      <link>https://ericgitonga.com/blog/calculated-values-in-new-column-with-pandas-and-sql</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/calculated-values-in-new-column-with-pandas-and-sql</guid>
+      <pubDate>Mon, 14 Oct 2019 12:00:00 +0000</pubDate>
+      <description>A question was posed to me on how to read in data from a text file into pandas and then generate a new column out of the existing data.</description>
+    </item>
+    <item>
+      <title>Command Line Interface Photographs Conversion</title>
+      <link>https://ericgitonga.com/blog/command-line-interface-photographs-conversion</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/command-line-interface-photographs-conversion</guid>
+      <pubDate>Thu, 28 Jun 2018 12:00:00 +0000</pubDate>
+      <description>There is something magical about working on the command line.</description>
+    </item>
+    <item>
+      <title>The Eternal Self Constraining Pseudo Student</title>
+      <link>https://ericgitonga.com/blog/the-eternal-self-constraining-pseudo-student</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/the-eternal-self-constraining-pseudo-student</guid>
+      <pubDate>Thu, 14 Jun 2018 12:00:00 +0000</pubDate>
+      <description>Should I read more? More manuals? More books? Should I watch more? More tutorials? More lessons? Should I listen more? More podcasts? Or should I just dive in and do? Iron out…</description>
+    </item>
+    <item>
+      <title>Wide and Broad, or Narrow and Deep?</title>
+      <link>https://ericgitonga.com/blog/wide-and-broad-or-narrow-and-deep</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/wide-and-broad-or-narrow-and-deep</guid>
+      <pubDate>Mon, 11 Jun 2018 12:00:00 +0000</pubDate>
+      <description>The world of knowledge: it is so broad, and yet at the same time, it can get so deep.</description>
+    </item>
+    <item>
+      <title>Rediscovering the Joy of Linux*</title>
+      <link>https://ericgitonga.com/blog/rediscovering-the-joy-of-linux</link>
+      <guid isPermaLink="true">https://ericgitonga.com/blog/rediscovering-the-joy-of-linux</guid>
+      <pubDate>Thu, 07 Jun 2018 12:00:00 +0000</pubDate>
+      <description>Recently I installed Ubuntu 18.04 to dual boot on a troublesome laptop alongside Windows 10.</description>
+    </item>
+  </channel>
+</rss>

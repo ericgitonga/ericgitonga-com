@@ -10,16 +10,23 @@ on Vercel, so the generated files are what actually gets deployed.
 from __future__ import annotations
 
 import datetime as dt
+import email.utils
+import html
 import re
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 import markdown
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = ROOT.parent.parent
 POSTS_DIR = ROOT / "blog" / "posts"
 OUT_DIR = ROOT / "blog"
 INDEX_PATH = ROOT / "blog.html"
+HUB_FEED_PATH = ROOT / "feed.xml"
+PUBLIC_FEED_PATH = REPO_ROOT / "public" / "feed.xml"
+SITE_URL = "https://ericgitonga.com"
 
 FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 
@@ -29,6 +36,7 @@ FONT_LINKS = (
     '<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">\n'
     '<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">\n'
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+    '<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">\n'
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
     '<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500'
@@ -67,33 +75,74 @@ SHARED_CSS = """
     outline-offset:3px;
   }
   .topbar{
-    display:flex;
-    align-items:baseline;
-    justify-content:space-between;
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:.6rem 1.5rem;
     padding:1.3rem 1.8rem;
     border-bottom:1px solid var(--line);
-    flex-wrap:wrap;
-    gap:.4rem;
     position:sticky;
     top:0;
     z-index:10;
     background:var(--ground);
   }
-  .breadcrumb{
-    display:flex;
-    align-items:baseline;
-    gap:.5rem;
+  .topbar-home{
+    justify-self:start;
     font-family:var(--mono);
-    font-size:.78rem;
+    font-size:.82rem;
+    font-weight:600;
+    letter-spacing:.22em;
+    color:var(--ink);
+    transition:color .15s ease;
+  }
+  a.topbar-home:hover, a.topbar-home:focus-visible{color:var(--accent);}
+  .topbar-plates{
+    justify-self:center;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:1.25rem;
+  }
+  .topbar-plates a, .topbar-plates span{
+    font-family:var(--mono);
+    font-size:.72rem;
     font-weight:500;
-    letter-spacing:.08em;
+    letter-spacing:.1em;
     text-transform:uppercase;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-plates a:hover, .topbar-plates a:focus-visible{color:var(--accent);}
+  .topbar-plates [aria-current="page"]{color:var(--ink);}
+  .topbar-links{
+    justify-self:end;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:1.4rem;
+  }
+  .topbar-links a{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-links a:hover, .topbar-links a:focus-visible{color:var(--accent);}
+  .topbar-links [aria-current="page"]{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
     color:var(--ink);
   }
-  .breadcrumb a{color:var(--ink);transition:color .15s ease;}
-  .breadcrumb a:hover, .breadcrumb a:focus-visible{color:var(--accent);}
-  .crumb-sep{color:var(--ink-muted); font-weight:400;}
-  .breadcrumb [aria-current="page"]{color:var(--ink);}
+  @media (max-width:760px){
+    .topbar{
+      grid-template-columns:1fr;
+      justify-items:center;
+      text-align:center;
+    }
+    .topbar-home, .topbar-plates, .topbar-links{justify-self:center;}
+  }
   .page{
     max-width:680px;
     margin:0 auto;
@@ -113,9 +162,21 @@ SHARED_CSS = """
     font-size:1.05rem;
     color:var(--ink-muted);
     max-width:36em;
-    margin:0 0 2.5rem;
+    margin:0 0 1rem;
     line-height:1.5;
   }
+  .rss-link{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    margin:0 0 2.5rem;
+    padding-bottom:.15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible{border-color:var(--accent);}
   .foot{
     display:flex;
     justify-content:space-between;
@@ -203,9 +264,21 @@ POST_CSS = """
   }
   .post-body ul, .post-body ol{margin:0 0 1.2rem; padding-left:1.4rem;}
   .post-body li{margin-bottom:.4rem;}
-  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim);}
+  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
-  .post-body img{max-width:100%; height:auto; margin:1.5rem 0;}
+  .post-body img{
+    max-width:100%;
+    height:auto;
+    display:block;
+    margin:1.5rem auto;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-body hr{
+    border:0;
+    border-top:1px solid var(--line);
+    margin:2.2rem 0;
+  }
   .post-body pre{
     background:var(--ground-raised);
     border:1px solid var(--line);
@@ -213,6 +286,8 @@ POST_CSS = """
     overflow-x:auto;
     font-family:var(--mono);
     font-size:.85rem;
+    line-height:1.5;
+    margin:1.4rem 0;
   }
   .post-body code{
     font-family:var(--mono);
@@ -273,10 +348,13 @@ def load_post(path: Path) -> dict:
     }
 
 
-def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, body: str) -> str:
-    return f"""<title>{title} — Eric Gitonga</title>
+def page_shell(title: str, description: str, is_index: bool, extra_css: str, body: str) -> str:
+    safe_title = html.escape(title, quote=True)
+    safe_desc = html.escape(description, quote=True)
+    blog_nav = '<span aria-current="page">Blog</span>' if is_index else '<a href="/blog">Blog</a>'
+    return f"""<title>{safe_title} — Eric Gitonga</title>
 {FONT_LINKS}
-<meta name="description" content="{description}">
+<meta name="description" content="{safe_desc}">
 
 <style>
 {SHARED_CSS}
@@ -284,8 +362,19 @@ def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, bo
 </style>
 
 <header class="topbar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-{breadcrumb}
+  <a class="topbar-home" href="/">ERIC GITONGA</a>
+  <nav class="topbar-plates" aria-label="Plates">
+      <a href="/dudus">Dudus</a>
+      <a href="/drops">Drops</a>
+      <a href="/daguerreotypes">Daguerreotypes</a>
+      <a href="/daubs">Daubs</a>
+      <a href="/diffs">Diffs</a>
+  </nav>
+  <nav class="topbar-links" aria-label="Site">
+      <a href="/#bio-modal">Bio</a>
+      {blog_nav}
+      <a href="https://shop.ericgitonga.com">Shop</a>
+      <a href="/#contact-modal">Contact</a>
   </nav>
 </header>
 
@@ -299,18 +388,15 @@ def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, bo
 
 
 def render_index(posts: list[dict]) -> str:
-    breadcrumb = (
-        '    <a href="/">← ERIC GITONGA</a>\n'
-        '    <span class="crumb-sep" aria-hidden="true">/</span>\n'
-        '    <span aria-current="page">BLOG</span>'
-    )
     items = []
     for post in posts:
+        safe_title = html.escape(post["title"])
+        safe_excerpt = html.escape(post["excerpt"])
         items.append(
             '      <li class="post-item">\n'
             f'        <span class="post-date">{post["date"]:%d %b %Y}</span>\n'
-            f'        <h2 class="post-title"><a href="/blog/{post["slug"]}">{post["title"]}</a></h2>\n'
-            f'        <p class="post-excerpt">{post["excerpt"]}</p>\n'
+            f'        <h2 class="post-title"><a href="/blog/{post["slug"]}">{safe_title}</a></h2>\n'
+            f'        <p class="post-excerpt">{safe_excerpt}</p>\n'
             "      </li>"
         )
     body = (
@@ -318,33 +404,62 @@ def render_index(posts: list[dict]) -> str:
         "  <h1>Blog</h1>\n"
         '  <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus,'
         " in whatever combination a given post needs.</p>\n"
+        '  <a class="rss-link" href="/feed.xml">RSS Feed</a>\n'
         '  <ul class="post-list">\n' + "\n".join(items) + "\n  </ul>\n"
         "</div>"
     )
     return page_shell(
         "Blog",
         "Tech and art — software, photography, drawing, watercolour, and dudus.",
-        breadcrumb,
+        True,
         INDEX_CSS,
         body,
     )
 
 
 def render_post(post: dict) -> str:
-    breadcrumb = (
-        '    <a href="/">← ERIC GITONGA</a>\n'
-        '    <span class="crumb-sep" aria-hidden="true">/</span>\n'
-        '    <a href="/blog">BLOG</a>'
-    )
+    safe_title = html.escape(post["title"])
+    body_html = re.sub(r"<img (?![^>]*loading=)", '<img loading="lazy" ', post["body_html"])
     body = (
         '<div class="page">\n'
         f'  <p class="post-meta">{post["date"]:%d %b %Y}</p>\n'
-        f'  <h1>{post["title"]}</h1>\n'
-        f'  <div class="post-body">\n{post["body_html"]}\n  </div>\n'
+        f"  <h1>{safe_title}</h1>\n"
+        f'  <div class="post-body">\n{body_html}\n  </div>\n'
         '  <a class="back-to-blog" href="/blog">← Back to Blog</a>\n'
         "</div>"
     )
-    return page_shell(post["title"], post["excerpt"], breadcrumb, POST_CSS, body)
+    return page_shell(post["title"], post["excerpt"], False, POST_CSS, body)
+
+
+def render_rss(posts: list[dict]) -> str:
+    now_rfc = email.utils.format_datetime(dt.datetime.now(dt.timezone.utc))
+    items_xml = []
+    for post in posts:
+        url = f"{SITE_URL}/blog/{post['slug']}"
+        pub_dt = dt.datetime.combine(post["date"], dt.time(12, 0), tzinfo=dt.timezone.utc)
+        pub_rfc = email.utils.format_datetime(pub_dt)
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(post['title'])}</title>\n"
+            f"      <link>{xml_escape(url)}</link>\n"
+            f"      <guid isPermaLink=\"true\">{xml_escape(url)}</guid>\n"
+            f"      <pubDate>{pub_rfc}</pubDate>\n"
+            f"      <description>{xml_escape(post['excerpt'])}</description>\n"
+            "    </item>"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        "  <channel>\n"
+        "    <title>Eric Gitonga — Blog</title>\n"
+        f"    <link>{SITE_URL}/blog</link>\n"
+        "    <description>Tech and art — software, photography, drawing, watercolour, and dudus.</description>\n"
+        "    <language>en</language>\n"
+        f"    <lastBuildDate>{now_rfc}</lastBuildDate>\n"
+        f'    <atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>\n'
+        + "\n".join(items_xml)
+        + "\n  </channel>\n</rss>\n"
+    )
 
 
 def main() -> None:
@@ -369,7 +484,14 @@ def main() -> None:
         out_path.write_text(render_post(post), encoding="utf-8")
         print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
 
-    print(f"\n{len(posts)} post(s) built.")
+    rss_xml = render_rss(posts)
+    HUB_FEED_PATH.write_text(rss_xml, encoding="utf-8")
+    print(f"wrote {HUB_FEED_PATH.relative_to(ROOT)}")
+    if PUBLIC_FEED_PATH.parent.is_dir():
+        PUBLIC_FEED_PATH.write_text(rss_xml, encoding="utf-8")
+        print(f"wrote {PUBLIC_FEED_PATH.relative_to(REPO_ROOT)}")
+
+    print(f"\n{len(posts)} post(s) built + RSS feed generated.")
 
 
 if __name__ == "__main__":

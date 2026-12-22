@@ -1,0 +1,292 @@
+<title>Wide and Broad, or Narrow and Deep? — Eric Gitonga</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="The world of knowledge: it is so broad, and yet at the same time, it can get so deep.">
+
+<style>
+
+  :root{
+    --ground:#f3efe3;
+    --ground-raised:#ece4cf;
+    --ink:#241f16;
+    --ink-muted:#7a7160;
+    --accent:#3f6b53;
+    --accent-dim:#8ba38f;
+    --line:#d9cfb8;
+    --serif:'Newsreader', Georgia, 'Times New Roman', serif;
+    --label:'Archivo Narrow', 'Arial Narrow', sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:var(--label);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none;}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  }
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+  }
+  .topbar{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:.6rem 1.5rem;
+    padding:1.3rem 1.8rem;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:var(--ground);
+  }
+  .topbar-home{
+    justify-self:start;
+    font-family:var(--mono);
+    font-size:.82rem;
+    font-weight:600;
+    letter-spacing:.22em;
+    color:var(--ink);
+    transition:color .15s ease;
+  }
+  a.topbar-home:hover, a.topbar-home:focus-visible{color:var(--accent);}
+  .topbar-plates{
+    justify-self:center;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:1.25rem;
+  }
+  .topbar-plates a, .topbar-plates span{
+    font-family:var(--mono);
+    font-size:.72rem;
+    font-weight:500;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-plates a:hover, .topbar-plates a:focus-visible{color:var(--accent);}
+  .topbar-plates [aria-current="page"]{color:var(--ink);}
+  .topbar-links{
+    justify-self:end;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:1.4rem;
+  }
+  .topbar-links a{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-links a:hover, .topbar-links a:focus-visible{color:var(--accent);}
+  .topbar-links [aria-current="page"]{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink);
+  }
+  @media (max-width:760px){
+    .topbar{
+      grid-template-columns:1fr;
+      justify-items:center;
+      text-align:center;
+    }
+    .topbar-home, .topbar-plates, .topbar-links{justify-self:center;}
+  }
+  .page{
+    max-width:680px;
+    margin:0 auto;
+    padding:clamp(2.5rem,6vw,4rem) clamp(1.25rem,4vw,1.5rem) 4rem;
+  }
+  h1{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(2.2rem,6vw,3rem);
+    line-height:1.1;
+    margin:0 0 .5rem;
+    text-wrap:balance;
+  }
+  .intro{
+    font-family:var(--serif);
+    font-size:1.05rem;
+    color:var(--ink-muted);
+    max-width:36em;
+    margin:0 0 1rem;
+    line-height:1.5;
+  }
+  .rss-link{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    margin:0 0 2.5rem;
+    padding-bottom:.15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible{border-color:var(--accent);}
+  .foot{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:.9rem 1.8rem;
+    border-top:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.08em;
+    color:var(--ink-muted);
+  }
+
+
+  .post-meta{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    margin:0 0 2rem;
+  }
+  .post-body{
+    font-family:var(--serif);
+    font-size:1.08rem;
+    line-height:1.65;
+  }
+  .post-body p{margin:0 0 1.2rem;}
+  .post-body h2{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:1.5rem;
+    margin:2rem 0 .8rem;
+  }
+  .post-body h3{
+    font-family:var(--label);
+    font-weight:600;
+    font-size:.95rem;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-muted);
+    margin:1.8rem 0 .6rem;
+  }
+  .post-body ul, .post-body ol{margin:0 0 1.2rem; padding-left:1.4rem;}
+  .post-body li{margin-bottom:.4rem;}
+  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
+  .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body img{
+    max-width:100%;
+    height:auto;
+    display:block;
+    margin:1.5rem auto;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-body hr{
+    border:0;
+    border-top:1px solid var(--line);
+    margin:2.2rem 0;
+  }
+  .post-body pre{
+    background:var(--ground-raised);
+    border:1px solid var(--line);
+    padding:1rem;
+    overflow-x:auto;
+    font-family:var(--mono);
+    font-size:.85rem;
+    line-height:1.5;
+    margin:1.4rem 0;
+  }
+  .post-body code{
+    font-family:var(--mono);
+    font-size:.9em;
+    background:var(--ground-raised);
+    padding:.1em .3em;
+  }
+  .post-body pre code{background:none; padding:0;}
+  .post-body blockquote{
+    margin:0 0 1.2rem;
+    padding-left:1rem;
+    border-left:3px solid var(--accent-dim);
+    color:var(--ink-muted);
+  }
+  .back-to-blog{
+    display:inline-block;
+    margin-top:2.5rem;
+    font-family:var(--mono);
+    font-size:.78rem;
+    letter-spacing:.02em;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    padding-bottom:.2rem;
+  }
+  .back-to-blog:hover, .back-to-blog:focus-visible{border-color:var(--accent);}
+
+</style>
+
+<header class="topbar">
+  <a class="topbar-home" href="/">ERIC GITONGA</a>
+  <nav class="topbar-plates" aria-label="Plates">
+      <a href="/dudus">Dudus</a>
+      <a href="/drops">Drops</a>
+      <a href="/daguerreotypes">Daguerreotypes</a>
+      <a href="/daubs">Daubs</a>
+      <a href="/diffs">Diffs</a>
+  </nav>
+  <nav class="topbar-links" aria-label="Site">
+      <a href="/#bio-modal">Bio</a>
+      <a href="/blog">Blog</a>
+      <a href="https://shop.ericgitonga.com">Shop</a>
+      <a href="/#contact-modal">Contact</a>
+  </nav>
+</header>
+
+<div class="page">
+  <p class="post-meta">11 Jun 2018</p>
+  <h1>Wide and Broad, or Narrow and Deep?</h1>
+  <div class="post-body">
+<p><img loading="lazy" alt="Plethora of Choices by Eric Gitonga" src="/assets/blog/wide-and-broad-or-narrow-and-deep/img-01.jpg" /></p>
+<p><em>Plethora of Choices by Eric Gitonga</em></p>
+<p>The world of knowledge: it is so broad, and yet at the same time, it can get so deep.</p>
+<p>The eternal struggle is, do I read a lot about one thing, or do I read a little about many things?</p>
+<p>It is so easy to get caught down a rabbit hole in search of knowledge, simply out of a curiosity to know in and of itself and not for any practical reason whatsoever. I am sure the likes of Facebook and Google have pretty much given up on trying to categorize me in any one way, since my interests are so wide and varied!</p>
+<p>One day I am discussing things <a href="https://aquarl-duval.com/digigraphies/">realistic</a> or <a href="https://en.sonjabrussen.com/">impressionistic</a> paintings; the next I am trying to figure out what <a href="https://www.educba.com/fundamentals-of-data-structure-in-c/">data structures</a> are and which are best to use with which <a href="https://www.cprogramming.com/algorithms-and-data-structures.html">algorithm</a>; the following day I am busy trying to wrap my mind around the <a href="https://courses.lumenlearning.com/suny-mcc-introductorychemistry/chapter/formula-mass-and-mole-concept-from-che151/">mole concept</a> and what role that plays in my understanding of liquid solutions as I research on things <a href="https://www.alternativephotography.com/wet-plate-collodion-process-ambrotypes/">wet plate collodion</a> photography; the day after I am enjoying the adrenaline the <a href="https://www.gutenberg.org/files/1184/1184-0.txt">Count of Monte Cristo</a> gives me as I turn the pages of <a href="https://www.biography.com/writer/alexandre-dumas">Dumas’</a> novel, and when I put it down, I want to know what quaternions are all about (the <a href="https://www.euclideanspace.com/maths/algebra/realNormedAlgebra/quaternions/">mathematical kind</a>, even though, as I edited this, I discovered there was <a href="https://www.biblestudytools.com/dictionary/quaternion/">another kind</a>) as I listen to the sweet strains of a duet of a <a href="https://www.youtube.com/watch?v=GiEVg-X6ZuQ">kora and a sitar</a>.</p>
+<p>I. Just. Can’t. Keep. Intellectually. Still!</p>
+<p>But, it got me thinking. Why is it that many books exist that touch deeply on subject specific histories, but rarely do you find a book that will explore what people in a particular time period existed who would probably have influenced each other’s output of whatever creative venture they found themselves doing? So instead of the many spokes models we have of books, we find more connecting rings models of books. If anyone knows of any such books, please, do share. It would be interesting to read.</p>
+<p>To give you an idea of what I mean, take a look at the questions below. It would be good to have a book that answers them. And not just answers them in terms of providing lists of contemporaries, but more so in terms of discussing their work viz a viz that of their contemporaries.</p>
+<p>The mathematicians <a href="https://www.sdsc.edu/ScienceWomen/germain.html">Sophie Germain</a> and <a href="https://www.usna.edu/Users/math/meh/ramanujan.html">Srinivasa Ramanujan</a>, who were their contemporaries in literature, music, sculpture, painting, philosophy, physics, chemistry, biology and theology?</p>
+<p>The physicists <a href="https://bv.stanford.edu/en/about/laura_bassi">Laura Bassi</a> and <a href="https://www.history.com/topics/inventions/galileo-galilei">Galileo Galilei</a>, who were their contemporaries in mathematics, literature, music, sculpture, painting, philosophy, chemistry, biology and theology?</p>
+<p>The chemists <a href="https://www.sciencehistory.org/historical-profile/marie-maynard-daly">Marie M. Daly</a> and <a href="https://www.worldofchemicals.com/477/chemistry-articles/jons-jacob-berzelius-discoverer-of-thoriumcerium-elements.html">Jöns Jacob Berzelius</a>, who were their contemporaries in mathematics, literature, music, sculpture, painting, philosophy, physics, biology and theology?</p>
+<p>The biologists <a href="https://peoplepill.com/people/harriet-henrietta-beaufort">Harriet Henrietta Beaufort</a> and <a href="https://www.lindahall.org/marcello-malpighi/">Marcello Malpighi</a> who were their contemporaries in mathematics, literature, music, sculpture, painting, philosophy, physics, chemistry and theology?</p>
+<p>The writers <a href="https://www.notablebiographies.com/supp/Supplement-Fl-Ka/Inchbald-Elizabeth.html">Elizabeth Inchbald</a> and <a href="https://www.biography.com/writer/anton-chekhov">Anton Chekov</a>, who were their contemporaries in mathematics, music, sculpture, painting, philosophy, physics, biology and theology?</p>
+<p>The musicians <a href="https://florenceprice.com/">Florence Price</a> and <a href="https://www.antoniovivaldi.net/">Antonio Vivaldi</a>, who were their contemporaries in mathematics, literature, sculpture, painting, philosophy, physics, biology and theology?</p>
+<p>The philosophers <a href="https://www.thoughtco.com/hypatia-of-alexandria-3529339">Hypatia</a> and <a href="https://plato.stanford.edu/entries/zhu-xi/">Zhu Xi</a>, who were their contemporaries in mathematics, literature, sculpture, painting, music, physics, biology and theology?</p>
+<p>The theologians <a href="https://www.christianitytoday.com/history/people/innertravelers/catherine-of-siena.html">Catherine of Siena</a> and <a href="http://www.encyclopediaofalabama.org/article/h-1560">Charles Octavius Boothe</a>, who were their contemporaries in mathematics, literature, music, sculpture, painting, philosophy, physics and biology?</p>
+<p>The sculptors <a href="https://artuk.org/discover/stories/anne-seymour-damer-the-sappho-of-sculpture">Anne Seymour Damer</a> and <a href="http://www.antoniocanova.org/biography/">Antonio Canova</a>, who were their contemporaries in mathematics, literature, music, painting, philosophy, physics, biology and theology?</p>
+<p>The painters <a href="https://morethanbeerandschnitzel.com/a-life-of-painting-marie-ellenrieder/">Marie Ellenrieder</a> and <a href="https://www.peterpaulrubens.net/">Peter Paul Rubens</a>, who were their contemporaries in mathematics, literature, music, sculpture, philosophy, physics, biology and theology?</p>
+<p>This post was inspired by my reading of Edna E. Kramer’s <a href="https://www.goodreads.com/book/show/2183778.The_Nature_and_Growth_of_Modern_Mathematics">The Nature and Growth of Modern Mathematics</a> and Sue Roe’s <a href="https://www.goodreads.com/book/show/34454.The_Private_Lives_of_the_Impressionists">The Private Lives of the Impressionists</a>. Another source of inspiration was this <a href="https://www.youtube.com/watch?v=QEL3w9r5WOc">documentary</a> on the work of the painter <a href="https://www.william-turner.org/">Joseph Mallord William Turner</a>, who was inspired by the work of his contemporary scientists <a href="https://www.thoughtco.com/michael-faraday-inventor-4059933">Michael Faraday</a> and <a href="https://www.thoughtco.com/mary-somerville-biography-3530354">Mary Somerville</a>.</p>
+  </div>
+  <a class="back-to-blog" href="/blog">← Back to Blog</a>
+</div>
+
+<footer class="foot">
+  <span>ERIC GITONGA</span>
+  <span>ericgitonga.com/blog</span>
+</footer>

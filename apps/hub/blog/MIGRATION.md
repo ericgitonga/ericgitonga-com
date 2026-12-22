@@ -1,69 +1,61 @@
-# Migrating posts from Substack
+# Migrating & Publishing Blog Posts
 
-There are ~12 posts at [ericgitonga.substack.com](https://ericgitonga.substack.com) (2018–2025,
-mostly Python/R/data pieces plus a couple of personal ones) to bring across. Do this from
-Substack's own export, not by scraping the live pages — a scrape (or an AI summary of one) only
-gets a paraphrase of the post, not Eric's actual words, and that's not good enough for something
-going out under his name.
+All 14 posts originally published at `ericgitonga.substack.com` (2018–2025) have been migrated
+into this repository with verbatim text, extracted code blocks, and locally hosted,
+web-optimized images — zero hotlinks back to Substack.
 
-## 1. Export from Substack
+## How the migration worked
 
-Substack → **Settings → Exports** → request an export. It emails a ZIP containing `posts.csv`
-(metadata — title, subtitle, publish date, slug — one row per post) and a `posts/` folder with
-one HTML file per post.
+`scripts/import_substack.py` pulled every `<item>` directly from Substack's full-text RSS feed
+(`https://ericgitonga.substack.com/feed`):
 
-**No images are bundled.** The exported HTML still displays images, but only because it
-hotlinks back to Substack's own CDN — those URLs work today but aren't guaranteed to keep
-working indefinitely once the content lives elsewhere. Download each image from its Substack URL
-and save it under `blog/images/<slug>/` rather than leaving the migrated post depending on
-Substack still hosting it.
+1. Cleaned legacy Medium hash suffixes from older post slugs (e.g.
+   `processing-videos-with-moviepy-25b238302af6` → `processing-videos-with-moviepy`).
+2. Stripped Substack UI chrome (`Subscribe now`, `Leave a comment`, `Share`, lightbox buttons).
+3. Extracted embedded GitHub Gists into native fenced Markdown code blocks.
+4. Converted YouTube/Vimeo `<iframe>` embeds into clean links (preserving start timestamps).
+5. Downloaded every post image, resized to a maximum width of `1400px` with progressive JPEG /
+   optimized PNG compression, and saved identical copies to both:
+   - `public/assets/blog/<slug>/` (PHP monolith — **never** create `public/blog/` due to Apache's
+     `.htaccess` directory rule)
+   - `apps/hub/assets/blog/<slug>/` (static Vercel hub)
+6. Wrote identical Markdown source files to both:
+   - `content/blog/<slug>.md`
+   - `apps/hub/blog/posts/<slug>.md`
 
-## 2. Convert each post to this repo's format
+## Publishing a new post going forward
 
-For each post, create `blog/posts/<slug>.md`:
+1. Create `content/blog/<slug>.md` (and copy it to `apps/hub/blog/posts/<slug>.md`) with YAML
+   frontmatter:
 
-```markdown
----
-title: Prompting Like A Boss!
-date: 2025-05-09
-excerpt: From messy process to efficient development — how Claude helped improve my prompting.
-slug: prompting-like-a-boss
----
+   ```markdown
+   ---
+   title: Post Title
+   date: 2026-12-22
+   excerpt: One-sentence teaser shown on /blog and in RSS.
+   slug: post-slug
+   ---
 
-Post body in Markdown here — headings, paragraphs, lists, links, images all work
-(rendered via Python's `markdown` package with the `fenced_code`/`tables`/`smarty`
-extensions — see `scripts/build_blog.py`).
-```
+   Markdown body here...
+   ```
 
-- `slug` can (and probably should) match the original Substack slug, so old links/searches
-  landing on a similarly-named post still make sense.
-- `excerpt` is the one-line teaser shown on `/blog` — reuse the Substack subtitle if the post
-  had one, otherwise write a short one.
-- `date` is the *original* publish date, not the migration date — keep the real chronology.
+2. Drop any images in both `public/assets/blog/<slug>/` and `apps/hub/assets/blog/<slug>/`, and
+   reference them as `![Description](/assets/blog/<slug>/image.jpg)`.
+3. Rebuild the static hub HTML and RSS feed:
 
-Images: drop them in `blog/images/<slug>/` and reference them in the Markdown as
-`/blog/images/<slug>/filename.jpg`.
+   ```bash
+   conda run -n ds python apps/hub/scripts/build_blog.py
+   ```
 
-## 3. Rebuild
+   This regenerates `apps/hub/blog.html`, every `apps/hub/blog/<slug>.html`, `apps/hub/feed.xml`,
+   and `public/feed.xml`.
+4. Run `php tests/run_unit_tests.php`, commit on a branch, push to `preview` to verify live, then
+   merge the PR to `main`.
 
-```bash
-conda run -n ds python scripts/build_blog.py
-```
+## Winding down Substack
 
-Regenerates `blog.html` and every `blog/<slug>.html`. Commit the generated HTML alongside the
-Markdown source and images — same as every other change here, through an issue + branch + PR.
+Substack does not support HTTP redirects to an external domain. Once production is live:
 
-## 4. Once everything's migrated
-
-Two things worth deciding then, not now:
-
-- Whether to point Substack's "posts" at the new URLs somehow (Substack itself doesn't support a
-  redirect off its own domain — the most that's possible is a pinned note on the Substack page
-  itself pointing at ericgitonga.com/blog, done manually from Substack's own dashboard).
-- Whether to keep the Substack publication running at all afterward (e.g. for its email
-  subscription list) or retire it once the archive is fully mirrored here.
-
-## Offer
-
-If Eric hands over the export ZIP, the actual per-post conversion (steps 1–2 above, for all ~12)
-can be scripted rather than done by hand one at a time — ask for that when the time comes.
+1. Download any subscriber emails from **Settings → Exports** (if keeping a mailing list).
+2. Publish one short pinned note/post on Substack pointing readers to `https://ericgitonga.com/blog`.
+3. Pause or unpublish the Substack publication from **Settings → Danger Zone**.

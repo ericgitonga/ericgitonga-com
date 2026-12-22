@@ -417,6 +417,95 @@ it('MarkdownParser strips javascript: protocols and active scripts (M04)', funct
     $scriptMd = "Hello <script>alert('xss')</script> world";
     $parsedScript = \EricGitonga\Services\MarkdownParser::renderHtml($scriptMd);
     assertTrue(!str_contains($parsedScript, '<script>'), 'Must strip script tags');
+
+    $iframeMd = "Before <iframe src=\"https://evil.example\"></iframe> after";
+    $parsedIframe = \EricGitonga\Services\MarkdownParser::renderHtml($iframeMd);
+    assertTrue(!str_contains($parsedIframe, '<iframe'), 'Must strip iframe tags');
+
+    $badImg = '![Evil](javascript:alert(1))';
+    $parsedBadImg = \EricGitonga\Services\MarkdownParser::renderHtml($badImg);
+    assertTrue(!str_contains($parsedBadImg, 'javascript:'), 'Must block unsafe image protocols');
+});
+
+it('MarkdownParser preserves fenced code blocks and renders images, lists, blockquotes, and hr', function () {
+    $md = <<<'MD'
+```python
+# A Python comment must NOT become an h1
+x = 2 * 3 * 4
+
+print(x)
+```
+
+![Sample photo](/assets/blog/sample/img-01.jpg)
+
+1. First item
+2. Second item
+
+> Line one
+> Line two
+
+---
+MD;
+    $html = MarkdownParser::renderHtml($md);
+    assertTrue(str_contains($html, '<pre><code class="language-python">'), 'Renders language class on code block');
+    assertTrue(str_contains($html, '# A Python comment must NOT become an h1'), 'Preserves # comment inside code block');
+    assertTrue(!str_contains($html, '<h1>'), 'Does not turn code comment into h1');
+    assertTrue(str_contains($html, 'x = 2 * 3 * 4'), 'Preserves asterisks inside code block');
+    assertTrue(!str_contains($html, '<em>'), 'Does not turn code multiplication into em');
+    assertTrue(str_contains($html, '<figure class="post-figure"><img src="/assets/blog/sample/img-01.jpg" alt="Sample photo" loading="lazy"></figure>'), 'Renders figure image');
+    assertTrue(str_contains($html, '<ol><li>First item</li><li>Second item</li></ol>'), 'Renders ordered list');
+    assertTrue(str_contains($html, '<blockquote><p>Line one<br>Line two</p></blockquote>'), 'Groups consecutive blockquote lines');
+    assertTrue(str_contains($html, '<hr>'), 'Renders horizontal rule');
+});
+
+it('BlogService contains all 15 posts with self-hosted images and zero Substack remnants', function () {
+    $posts = BlogService::getAllPosts();
+    assertEquals(15, count($posts), 'Expected welcome + 14 migrated Substack posts');
+
+    // Verify newest-first ordering
+    for ($i = 0; $i < count($posts) - 1; $i++) {
+        assertTrue($posts[$i]['date'] >= $posts[$i + 1]['date'], 'Posts must be sorted newest-first');
+    }
+
+    $root = dirname(__DIR__);
+    assertTrue(!is_dir($root . '/public/blog'), 'public/blog/ directory must NOT exist (Apache .htaccess collision)');
+
+    foreach ($posts as $p) {
+        assertTrue(!empty($p['title']), "Post {$p['slug']} must have title");
+        assertTrue(!empty($p['date']), "Post {$p['slug']} must have date");
+        assertTrue(!empty($p['excerpt']), "Post {$p['slug']} must have excerpt");
+        assertTrue(!empty($p['body_html']), "Post {$p['slug']} must have body_html");
+
+        // Zero Substack CDN hotlinks, CTA buttons, or leftover parser tokens
+        $html = $p['body_html'];
+        assertTrue(!str_contains($html, 'MDTOKEN_'), "Post {$p['slug']} must not contain unrestored MDTOKEN");
+        assertTrue(!str_contains($html, 'substackcdn.com'), "Post {$p['slug']} must not hotlink substackcdn.com");
+        assertTrue(!str_contains($html, 'bucketeer-'), "Post {$p['slug']} must not hotlink bucketeer S3");
+        assertTrue(!str_contains($html, 'substack-post-media'), "Post {$p['slug']} must not hotlink substack-post-media");
+        assertTrue(!str_contains($html, 'Subscribe now'), "Post {$p['slug']} must not contain Subscribe now CTA");
+        assertTrue(!str_contains($html, 'Leave a comment'), "Post {$p['slug']} must not contain Leave a comment CTA");
+
+        // Every local /assets/blog/... image must exist on BOTH public/ and apps/hub/
+        if (preg_match_all('#src="(/assets/blog/[^"]+)"#', $html, $matches)) {
+            foreach ($matches[1] as $imgPath) {
+                assertTrue(is_file($root . '/public' . $imgPath), "Missing public image: {$imgPath}");
+                assertTrue(is_file($root . '/apps/hub' . $imgPath), "Missing hub image: {$imgPath}");
+            }
+        }
+    }
+});
+
+it('RSS feeds exist and contain 15 valid items pointing to ericgitonga.com/blog', function () {
+    $root = dirname(__DIR__);
+    foreach ([$root . '/public/feed.xml', $root . '/apps/hub/feed.xml'] as $feedPath) {
+        assertTrue(is_file($feedPath), "Missing RSS feed: {$feedPath}");
+        $xml = simplexml_load_file($feedPath);
+        assertTrue($xml !== false, "Invalid XML in {$feedPath}");
+        $items = $xml->channel->item;
+        assertEquals(15, count($items), "Expected 15 RSS items in {$feedPath}");
+        $firstLink = (string)$items[0]->link;
+        assertTrue(str_starts_with($firstLink, 'https://ericgitonga.com/blog/'), "Unexpected RSS link: {$firstLink}");
+    }
 });
 
 it('Database schema initializes orders table and stores order atomically', function () {

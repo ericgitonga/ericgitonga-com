@@ -89,7 +89,7 @@ $subUid = bin2hex(random_bytes(3));
 
 <section class="blog-subscribe" aria-label="Email updates">
   <h2>Get new posts by email</h2>
-  <p class="sub-copy">An occasional email when something new goes up. No spam, double opt-in, and one-click unsubscribe anytime — or follow via <a href="/feed.xml" style="color: var(--accent); border-bottom: 1px solid var(--accent-dim);">RSS</a>.</p>
+  <p class="sub-copy">An occasional email when something new goes up. No spam, double opt-in, and one-click unsubscribe anytime.</p>
 
   <form id="blog-sub-form-<?= $subUid ?>" class="blog-sub-form" method="POST" action="/api/blog/subscribe">
     <div class="blog-sub-hp" aria-hidden="true">
@@ -110,7 +110,7 @@ $subUid = bin2hex(random_bytes(3));
     <div class="blog-sub-consent">
       <input type="checkbox" id="sub-consent-<?= $subUid ?>" name="dpa_consent" value="yes" required>
       <label for="sub-consent-<?= $subUid ?>">
-        I agree to receive blog update emails under the Kenya Data Protection Act, 2019. Emails are delivered via our hosting and email service providers (such as Resend), never sold or used for unrelated marketing, and you can unsubscribe with one click or write to <a href="mailto:gitonga@gmail.com">gitonga@gmail.com</a>.
+        I agree to receive blog update emails under the Kenya Data Protection Act, 2019. Emails are delivered via our hosting and email service providers, never sold or used for unrelated marketing, and you can unsubscribe with one click or write to <a href="mailto:gitonga@gmail.com">gitonga@gmail.com</a>.
       </label>
     </div>
 

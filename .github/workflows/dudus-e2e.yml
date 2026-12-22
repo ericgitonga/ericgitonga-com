@@ -58,7 +58,7 @@ jobs:
           echo "Server did not become ready in time" >&2
           exit 1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 

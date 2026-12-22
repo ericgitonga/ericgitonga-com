@@ -25,6 +25,8 @@ change to any component bumps this same number, by design (see README's "Version
 - **Automated Blog Tests (`tests/run_unit_tests.php`) (#36)**:
   - Added unit tests covering protected code blocks, images, lists, blockquotes, horizontal rules, XSS stripping, all 15 posts, local image integrity on both stacks, zero Substack CDN/CTA remnants, and valid RSS feeds.
 
+  - Addressed Codex audit `review261222.md` blog/release findings: deterministic single-source blog sync + `--check` mode (`L02`), dynamic source-derived blog/RSS/navigation assertions + manifest parity check (`M06`), and synchronized `apps/dudus/{VERSION,package.json,package-lock.json}` to `0.8.0` (`L01`).
+
 ## [0.7.4] - 2026-12-22
 
 ### Security

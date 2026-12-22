@@ -25,8 +25,11 @@ web-optimized images — zero hotlinks back to Substack.
 
 ## Publishing a new post going forward
 
-1. Create `content/blog/<slug>.md` (and copy it to `apps/hub/blog/posts/<slug>.md`) with YAML
-   frontmatter:
+`content/blog/` and `public/assets/blog/` are the **single canonical editorial source**. Do not
+edit `apps/hub/blog/posts/`, `apps/hub/blog/*.html`, `apps/hub/assets/blog/`, or `feed.xml` by
+hand — `build_blog.py` synchronizes and generates all of them deterministically.
+
+1. Create `content/blog/<slug>.md` with YAML frontmatter:
 
    ```markdown
    ---
@@ -39,16 +42,18 @@ web-optimized images — zero hotlinks back to Substack.
    Markdown body here...
    ```
 
-2. Drop any images in both `public/assets/blog/<slug>/` and `apps/hub/assets/blog/<slug>/`, and
-   reference them as `![Description](/assets/blog/<slug>/image.jpg)`.
-3. Rebuild the static hub HTML and RSS feed:
+2. Drop any images in `public/assets/blog/<slug>/` and reference them as
+   `![Description](/assets/blog/<slug>/image.jpg)`.
+3. Rebuild and verify the static hub HTML, mirrored Markdown/assets, and deterministic RSS feeds:
 
    ```bash
    conda run -n ds python apps/hub/scripts/build_blog.py
+   conda run -n ds python apps/hub/scripts/build_blog.py --check
    ```
 
-   This regenerates `apps/hub/blog.html`, every `apps/hub/blog/<slug>.html`, `apps/hub/feed.xml`,
-   and `public/feed.xml`.
+   This syncs `content/blog/*.md` → `apps/hub/blog/posts/*.md` and `public/assets/blog/**` →
+   `apps/hub/assets/blog/**`, removes any stale files, and regenerates `apps/hub/blog.html`, every
+   `apps/hub/blog/<slug>.html`, `apps/hub/feed.xml`, and `public/feed.xml`.
 4. Run `php tests/run_unit_tests.php`, commit on a branch, push to `preview` to verify live, then
    merge the PR to `main`.
 

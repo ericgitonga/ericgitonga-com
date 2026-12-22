@@ -34,9 +34,9 @@ $proof = \EricGitonga\Security\AntiSpamGate::generateProofToken();
       <textarea id="contact-message" name="message" rows="4" required maxlength="2500"></textarea>
     </div>
 
-    <!-- Kenya DPA 2019 Section 29 Notice & Consent (#30, H05) -->
+    <!-- Kenya DPA 2019 Section 29 Notice & Consent (#30, #57, H02) -->
     <div style="font-size: 0.78rem; color: var(--ink-muted); line-height: 1.4; border-left: 2px solid var(--accent); padding-left: 0.6rem; margin: 0.6rem 0;">
-      <strong>Privacy Notice:</strong> We collect your name, email, and message solely to respond to your inquiry in accordance with the Kenya Data Protection Act, 2019. Details are never shared with third parties or used for unsolicited marketing.
+      <strong>Privacy Notice:</strong> We collect your name, email, and message solely to respond to your inquiry under the Kenya Data Protection Act, 2019. Our hosting and email delivery providers (such as Resend) may process this submission on our behalf. We never sell your personal information or use it for unrelated marketing. For access, correction, or erasure requests, email <a href="mailto:gitonga@gmail.com" style="color: var(--accent);">gitonga@gmail.com</a>.
     </div>
     <div class="form-field" style="flex-direction: row; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.6rem;">
       <input type="checkbox" id="contact-dpa-consent" name="dpa_consent" value="yes" required style="margin-top: 0.2rem; width: auto;">

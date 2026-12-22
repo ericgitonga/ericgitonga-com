@@ -77,7 +77,7 @@
 </style>
 
 <div class="blog-page">
-  <h1>Blog</h1>
+  <h1>Tech &amp; Art with Eric</h1>
   <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus, in whatever combination a given post needs.</p>
   <a class="rss-link" href="/feed.xml">RSS Feed</a>
 

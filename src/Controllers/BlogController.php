@@ -13,7 +13,7 @@ final class BlogController
     public function index(): void
     {
         $posts = BlogService::getAllPosts();
-        $title = 'Blog — Eric Gitonga';
+        $title = 'Tech & Art with Eric';
         $description = 'Tech and art — software, photography, drawing, watercolour, and dudus.';
         $currentSection = 'blog';
 
@@ -38,7 +38,7 @@ final class BlogController
         $prevPost = $adjacent['prev'];
         $nextPost = $adjacent['next'];
 
-        $title = $post['title'] . ' — Eric Gitonga';
+        $title = $post['title'] . ' — Tech & Art with Eric';
         $description = $post['excerpt'];
         $currentSection = 'blog';
 
@@ -98,7 +98,7 @@ final class BlogController
         $statusHeading = $result['success'] ? 'Subscription Confirmed' : 'Confirmation Link Invalid';
         $statusMessage = $result['message'];
         $statusOk = $result['success'];
-        $title = $statusHeading . ' — Eric Gitonga';
+        $title = $statusHeading . ' — Tech & Art with Eric';
         $description = 'Blog email subscription confirmation.';
         $currentSection = 'blog';
 
@@ -129,7 +129,7 @@ final class BlogController
         $statusHeading = $result['success'] ? 'Unsubscribed' : 'Unsubscribe Link Invalid';
         $statusMessage = $result['message'];
         $statusOk = $result['success'];
-        $title = $statusHeading . ' — Eric Gitonga';
+        $title = $statusHeading . ' — Tech & Art with Eric';
         $description = 'Blog email unsubscribe.';
         $currentSection = 'blog';
 

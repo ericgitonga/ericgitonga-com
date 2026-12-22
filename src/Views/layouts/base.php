@@ -27,7 +27,7 @@ $extraJs = $extraJs ?? '';
   <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="Tech &amp; Art with Eric" href="/feed.xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

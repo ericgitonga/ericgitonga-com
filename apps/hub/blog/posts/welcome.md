@@ -5,6 +5,10 @@ excerpt: Tech, art, photography, and dudus — what I work on, and what I write 
 slug: welcome
 ---
 
+![Adult spittlebug howdy! by Eric Gitonga](/assets/blog/welcome/img-01.jpg)
+
+*Adult spittlebug howdy! by Eric Gitonga*
+
 I am a dual-brained jack of all trades based in Nairobi, building web platforms, community tools, and AI workflows for organisations — when I’m not behind a macro lens documenting bugs.
 
 The other half of that brain stays busy making art. Beyond chasing dudus up close with a macro lens, I photograph beauty in the ordinary, and spend quiet stretches with pen, ink, and watercolour.

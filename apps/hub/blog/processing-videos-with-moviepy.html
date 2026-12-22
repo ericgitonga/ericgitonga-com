@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">05 Jul 2021</p>
   <h1>Processing Videos with MoviePy</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/processing-videos-with-moviepy/img-01.png" /></p>
-<p><em>Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/processing-videos-with-moviepy/img-01.png" /><figcaption><em>Photograph by Eric Gitonga</em></figcaption></figure>
 <h2>Introduction</h2>
 <p>There are a number of video editing tools around. Some are graphical user interface based tools, while others are command line based tools. A number allow you to batch together tasks so as to automate the editing and processing of video files.</p>
 <p>In this tutorial, we shall briefly explore MoviePy. We shall then use some of its capabilities to edit a video file.</p>
@@ -351,15 +360,15 @@ clip = mpy.VideoFileClip(&quot;https://eric-gitonga-articles.s3.eu-west-2.amazon
 clip_duration = clip.duration + 1
 mpy.ipython_display(clip, width=500, maxduration=clip_duration)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-02.png" /></figure>
 <p>The <code>width</code> parameter is optional in the <code>ipython_display()</code> method. It is used to specify how wide the displayed video should be. Without it, the displayed video might be too big to be well displayed. You don’t need to specify the <code>height</code>. MoviePy will calculate the expected height to preserve the aspect ratio of the displayed video clip.</p>
 <p>The <code>maxduration</code> parameter is also optional. By default, the clip is expected to be 60 seconds long. If the video clip you read in is longer than 60 seconds, a ValueError exception will be raised, with the error message indicating that you have exceeded the default maximum duration value.</p>
 <p>To avoid this exception from being raised, you need to set the <code>maxduration</code> parameter to a value greater than the duration of the video clip being read in. To find out what duration your clip has, use the <code>duration</code> attribute. The drawback from raising the duration is increased use of memory.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-03.png" /></figure>
 <p>Now that we have read in the video clip, let us process it in a number of ways.</p>
 <h3>Cut, Resize and Crop a Video File</h3>
 <p>Use the <code>size</code> attribute to know the dimensions of your video. You can also use the <code>aspect_ratio</code> attribute to get the clip’s aspect ratio. The <code>fps</code> attribute shows the clip’s frames per second.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-04.png" /></figure>
 <p>You can specify what portion of video you want displayed using the <code>subclip()</code> method. You specify the start time (<code>t_start</code>) and end time(<code>t_end</code>).</p>
 <pre><code class="language-python">clip.subclip(t_start=15, t_end=25)
 </code></pre>
@@ -367,7 +376,7 @@ mpy.ipython_display(clip, width=500, maxduration=clip_duration)
 <pre><code class="language-python">clip.resize(width=300)
 </code></pre>
 <p>Specify either the <code>width</code> or <code>height</code> or both. MoviePy will get the proper value of the width or height required to maintain the video clip’s aspect ratio if you specify just one of them. If you specify width and height values that result in a different aspect ratio, MoviePy will report that the file is corrupt and can’t be played.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/processing-videos-with-moviepy/img-05.png" /></figure>
 <p>To crop the video, use the <code>crop()</code> method. Specify the starting and ending x and y coordinates as needed (<code>x1</code>, <code>y1</code>, <code>x2</code>, <code>y2</code>). The x coordinate starts counting from the left at 0 to the right at the width of the clip. The y coordinate starts counting from the top at 0 to the bottom at the height of the clip.</p>
 <pre><code class="language-python">clip.crop(x1=200,x2=450,y1=20,y2=350)
 </code></pre>

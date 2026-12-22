@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,28 +311,27 @@
   <p class="post-meta">04 Oct 2021</p>
   <h1>Are You In?</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Jewel Beetles. Photograph by Eric Gitonga" src="/assets/blog/are-you-in/img-01.jpg" /></p>
-<p><em>Jewel Beetles. Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Jewel Beetles. Photograph by Eric Gitonga" src="/assets/blog/are-you-in/img-01.jpg" /><figcaption><em>Jewel Beetles. Photograph by Eric Gitonga</em></figcaption></figure>
 <p>A question came up the other day. How do you filter rows in a dataframe based on specific values in a column?</p>
 <p>My original inclination was to perform a series of tests on the values needed, then use that as the mask.</p>
 <p>First, a recap of row selection from a <a href="https://pandas.pydata.org/">Pandas</a> <a href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html?highlight=dataframe#pandas.DataFrame">DataFrame</a>&hellip;</p>
 <p>To select all rows, just call the dataframe&hellip;</p>
 <p><code>df</code></p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-02.png" /></figure>
 <p>To return a single column, specify that in brackets.</p>
 <p><code>df["day"]</code></p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-03.png" /></figure>
 <p>That returns a <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.Series.html">Series</a>.</p>
 <p>To see whether certain values are in that Series, you can test for it using a specific value like shown below:</p>
 <p><code>df["day"] == "Friday"</code></p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-04.png" /></figure>
 <p>This returns a Series of True/False values depending on whether a particular entry matches the test or not.</p>
 <p>Let us assign that to a mask variable. We will use Monday instead of Friday.</p>
 <p><code>mask = df["day"] == "Monday"</code></p>
 <p>We can now use this to subset rows that meet this requirement.</p>
 <p><code>df[mask]</code></p>
 <p>This gives us just the rows that meet this requirement.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-05.png" /></figure>
 <p>If we need to return rows for several masks, we need to use the bitwise &ldquo;or&rdquo; operator &ldquo;|&rdquo;</p>
 <p>First, let us create the different masks</p>
 <p><code>mask_Saturday = df["day"] == "Saturday"</code></p>
@@ -331,17 +340,17 @@
 <p>Now let&rsquo;s subset the rows with these masks.</p>
 <p><code>df[mask_Saturday | mask_Sunday | mask_Monday]</code></p>
 <p>This returns the following rows.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-06.png" /></figure>
 <p>That is a lot of typing.</p>
 <p>That got me thinking&hellip;</p>
 <p>Was there a simpler way to do this?</p>
 <p>I ran the following command:</p>
 <p><code>dir(pd.Series)</code></p>
 <p>to get a list of attributes/methods belonging to it.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-07.png" /></figure>
 <p>On scrolling down, I came across the <code>isin()</code> method. That looked promising. On checking the <a href="https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html#pandas.Series.isin">documentation</a>, I realised it was exactly what I needed. You just pass a list of words to it, and if it finds a match in the DataFrame, it will create that mask and return the values needed.</p>
 <p><code>df[df["day"].isin(["Saturday", "Sunday", "Monday"])]</code></p>
-<p><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-08.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/are-you-in/img-08.png" /></figure>
 <p>Exact same results as before. With much less typing.</p>
 <p>What&rsquo;s not to like about <code>pd.Series.isin()</code>?</p>
   </div>

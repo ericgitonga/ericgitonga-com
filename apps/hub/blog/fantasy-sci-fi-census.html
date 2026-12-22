@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -321,12 +331,11 @@
 <p>The original problem reared its head. How do I know the data is plausible? So off into another rabbit hole I went, getting <a href="https://lotr.fandom.com/wiki/Middle-earth">various</a> <a href="http://tolkiengateway.net">sources</a> to lend some credibility to the numbers.</p>
 <p>And then I ran into a hitch&hellip; Part of the data I was coming across had time as a component. Hmm&hellip; What problem would that bring? I am glad you asked!</p>
 <p>Well&hellip; I figured I&rsquo;d focus on the Third Age (T.A.) of Middle Earth. At least the latter years of that age. The last recorded event of took place on the 6th of October 3021 T.A., which was <a href="http://lotrproject.com/timeline/#zoom=2&amp;lat=-1485&amp;lon=1500&amp;layers=B">Samwise Gamgee&rsquo;s return to Bag End after seeing off his friends at the Grey Havens</a>.</p>
-<p><img loading="lazy" alt="Copyright © 2014 LotrProject." src="/assets/blog/fantasy-sci-fi-census/img-02.png" /></p>
-<p><em>Copyright © 2014 LotrProject.</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Copyright © 2014 LotrProject." src="/assets/blog/fantasy-sci-fi-census/img-02.png" /><figcaption><em>Copyright © 2014 LotrProject.</em></figcaption></figure>
 <p>My plan was to have the data cover the last few months leading up to that episode.</p>
 <p>But&hellip;</p>
 <p>Pandas DatetimeIndex gagged on years beyond 2262 (as of the time of writing this article on the 30th of August 2021 A.D. in good ol&rsquo; regular Earth)! It did throw an error when I asked it to extract the year from a date in 3021. I worked my way backwards by centuries then decades then years until I found that 2262 was the last year it recognized. Anything beyond that resulted in an <code>OutOfBoundsDatetime</code> error</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-03.gif" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-03.gif" /></figure>
 <p>What now?</p>
 <p>I decided to ditch the latter years, and instead go back to the earlier years to get some data from that period.</p>
 <p>But…</p>
@@ -335,14 +344,14 @@
 <p>What solution did I end up using?</p>
 <p>Back to a mix of the various fictional lands, and a mix of beings from each of those lands. In this place, somehow all the various beings co-exist. And in this very modern day and age, thus, no more fumbling with DatetimeIndex&rsquo;s foibles.</p>
 <p>The data I eventually decided to generate is population counts of the various beings in the various worlds taken every second month in the year 2020 (they must be a very wealthy and highly efficient lot to afford a full census every other month spread out over all those worlds). We also have the area in square units, as well as the census ID code for each of those worlds.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-04.png" /></figure>
 <p>Before proceeding, I must add this: A project of this kind involves a lot of twists and turns and dead ends and retracing of steps. And searching. Lots and lots of searching. And looking through documentation. And reading. Which took up the majority of the 4 hours I spent working out the solution.</p>
 <p>With that super long preamble out of the way, let&rsquo;s get on with the business at hand and process some Excel files (those are too many mentions of the word super!).</p>
 <h2>Problem Statement</h2>
 <p>The task at hand is to transform the spreadsheet from a wide format…</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-05.png" /></figure>
 <p>… to a long format.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-06.png" /></figure>
 <h2>Solution, 1.0</h2>
 <h4>Read In Data</h4>
 <p>The first thing I did was import required libraries, then read in the data and display the first few rows.</p>
@@ -352,7 +361,7 @@ df = pd.read_excel(&quot;../data/worlds_census.xlsx&quot;,
 df.head()
 </code></pre>
 <p>I found out right away that something was amiss as illustrated in the figure below.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-07.png" /></figure>
 <p>The first row of the dataframe was composed of column names. It was not the actual data itself. The original Excel file has a hierarchical index. There are groups of columns (World Info, February 1, 2020, … December 1, 2020). For each group, each column has it’s own name. That group of names is what the above figure shows as the first row.</p>
 <p>I needed to read in the data from the Excel file such that the dataframe is shown as a <a href="https://pandas.pydata.org/pandas-docs/stable/user_guide/advanced.html">multi-index</a> object. Looking through the Pandas documentation, I found that the <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.read_excel.html#pandas.read_excel"><code>read_excel()</code></a> method has a header parameter that takes in a value that indicates what row to use as the column names. Passing in a list of numbers indicates that the resulting dataframe should be multi-indexed.</p>
 <p>I went ahead and did that to see what result I would get.</p>
@@ -361,75 +370,75 @@ df.head()
                    header=[0, 1])
 df.head()
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-08.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-08.png" /></figure>
 <p>This was more like it. Now I had the first header row from the original Excel file displaying the group names, and the second header row displaying individual column names as expected.</p>
 <h4>Process Data</h4>
 <p>When I first had the problem described, my initial impression was that it could be solved by a quick <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.melt.html">melt</a> operation. The code below resulted in a dataframe that didn’t quite look like what I was aiming for.</p>
 <pre><code>dfm = pd.melt(df, col_level=1, id_vars=[&quot;ID&quot;, &quot;World&quot;, &quot;Area&quot;])
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-09.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-09.png" /></figure>
 <p>Nothing I tried would get me the results I needed. There was just no solution I could find that would give the required output. I even tried melting then unmelting (unpivoting and <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.pivot.html">pivoting</a>), but that just confused things even more.</p>
 <pre><code>dfm.pivot(columns=[&quot;variable&quot;],
           values=[&quot;ID&quot;, &quot;World&quot;, &quot;Area&quot;, &quot;value&quot;])
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-10.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-10.png" /></figure>
 <p>Before I dug the hole any deeper, I had to just put a stop to all this aimless exploration. Since I knew exactly what the output needed to be, I decided to simplify things and figure it out for just one date. Once that was sorted out, I could then figure out a way to apply it to all 6 dates.</p>
 <p>I extracted the data for February 1, 2020 to work with.</p>
 <pre><code class="language-python">df = df[[&quot;February 1, 2020&quot;]]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-11.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-11.png" /></figure>
 <p>Next, I needed to have the multi-index flattened. To do this, I used the <code>to_records()</code> method to convert the dataframe into a <a href="https://numpy.org/devdocs/reference/generated/numpy.core.records.array.html">NumPy records array</a>, then convert that back into a dataframe.</p>
 <pre><code class="language-python">df = pd.DataFrame(df.to_records())
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-12.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-12.png" /></figure>
 <p>I then dropped the index column and renamed the rest of the columns.</p>
 <pre><code>df.drop(&quot;index&quot;, axis=&quot;columns&quot;, inplace=True)
 df.columns = [&quot;Taloids&quot;, &quot;Autobots&quot;, &quot;Hobbits&quot;,
               &quot;Amazons&quot;, &quot;Time Lords&quot;]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-13.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-13.png" /></figure>
 <p>The next step was to add a column for the date.</p>
 <pre><code>df[&quot;Date&quot;] = &quot;February 1, 2020&quot;
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-14.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-14.png" /></figure>
 <p>Followed by moving the date column to the start of the dataframe. This involved the following steps:</p>
 <ul>
 <li>Save date column to a variable. I used <code>-1</code> as the index, since it is the last column.</li>
 </ul>
 <pre><code>date = df[list(df.columns)[-1]]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-15.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-15.png" /></figure>
 <ul>
 <li>Drop the date column</li>
 </ul>
 <pre><code>df.drop([&quot;Date&quot;], axis=&quot;columns&quot;, inplace=True)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-16.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-16.png" /></figure>
 <ul>
 <li>Insert the date at the start of the dataframe</li>
 </ul>
 <pre><code>df.insert(0, &quot;Date&quot;, date)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-17.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-17.png" /></figure>
 <p>Next on the list was to process the first three columns the same way (other than the date column, which it does not have)…</p>
 <pre><code>df_first_columns = df[[&quot;World Info&quot;]]
 df_first_columns = pd.DataFrame(df_first_columns.to_records())
 df_first_columns.drop(&quot;index&quot;, axis=&quot;columns&quot;, inplace=True)
 df_first_columns.columns = [&quot;ID&quot;, &quot;World&quot;, &quot;Area&quot;]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-18.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-18.png" /></figure>
 <p>… then concatenate the resulting dataframe with the February dataframe.</p>
 <pre><code class="language-python">df = pd.concat([df_first_columns, df], axis=&quot;columns&quot;)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-19.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-19.png" /></figure>
 <p><strong>Point of note:</strong> You need to specify <code>axis="columns"</code>, since you are combining columns. The alternative, which is the default, <code>axis="rows"</code>, means you are combining rows. That would result in the following output:</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-20.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-20.png" /></figure>
 <p>Now I needed to move the date to the start of the dataframe, following the same steps as before. The index position of the date column is 3.</p>
 <pre><code>date = df[list(df.columns)[3]]
 df.drop([&quot;Date&quot;], axis=&quot;columns&quot;, inplace=True)
 df.insert(0, &quot;Date&quot;, date)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-21.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-21.png" /></figure>
 <p>Finally, I had to transform the date column to be displayed in the desired format, <code>MMM-DD</code>. This was a two step process.</p>
 <ul>
 <li>Convert the column data type from <code>object</code> to <code>datetime</code>.</li>
@@ -438,16 +447,16 @@ df.insert(0, &quot;Date&quot;, date)
 <pre><code>df[&quot;Date&quot;] = pd.to_datetime(df[&quot;Date&quot;])
 df[&quot;Date&quot;] = df[&quot;Date&quot;].apply(lambda x: x.strftime(&quot;%b-%d&quot;))
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-22.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-22.png" /></figure>
 <p>The task was complete! At least for one date. I now had to repeat this for each of the dates in the original dataframe.</p>
 <h4>Automate Processing</h4>
 <p>To start the process, I had to first extract the date information from the dataframe. My initial intuition led me to think I could just do a normal column listing (<code>df.columns</code>), then get that information. But that led to this result:</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-23.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-23.png" /></figure>
 <p>Not what I expected.</p>
 <p>Remember, this is a multi-index, so it will return a list of tuples , each composed of the higher level and lower level column names. To access the higher level name of each tuple, I would need to do this:</p>
 <pre><code>df.columns[0][0]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-24.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-24.png" /></figure>
 <p>Knowing this, what I needed to do was access the first item of each tuple, then record that value. But I needed just one copy of each item. And I also needed to get just the dates, ignoring the <code>World Info</code> group.</p>
 <p>The following code generated the result I needed:</p>
 <pre><code>dates = []
@@ -455,12 +464,12 @@ for i in df.columns:
     if i[0] not in dates and not i[0].startswith(&quot;World&quot;):
         dates.append(i[0])
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-25.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-25.png" /></figure>
 <p>With this, I could now get a subset of each date period from the original dataframe.</p>
 <pre><code>for i in (dates):
     print(df[[i]])
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-26.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-26.png" /></figure>
 <p>The next step was to assign each period’s dataframe to its own variable, perform the date column manipulation, add the initial three columns, then concatenate everything into one final dataframe.</p>
 <p>Something that had puzzled me for sometime, and that I finally got to resolve while working on this problem was how to generate a sequence of variables, each having a unique identifier. I needed to get each dataframe generated have a unique identifier.</p>
 <p>Enter the <code>globals()</code> method. For details on what it is and how it works, check out <a href="https://www.tutorialsteacher.com/articles/globals-and-locals-in-python">this article</a>.</p>
@@ -511,7 +520,7 @@ df_concatenated = pd.concat(dataframes_to_concatenate,
                             ignore_index=True)
 </code></pre>
 <p>The additional parameter in the command to concatenate, <code>ignore_index=True</code> is needed so as to ensure the final dataframe has a continuous index, as opposed to one that is in chunks from each of the individual dataframes.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-27.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-27.png" /></figure>
 <p>The last thing to do was move the date column to the first position, and then format it to the required output. I used the prior defined function <code>df_organize()</code> to move the column.</p>
 <pre><code>df_final = df_organize(df_concatenated, 3)
 df_final[&quot;Date&quot;] = pd.to_datetime(df_final[&quot;Date&quot;])
@@ -519,20 +528,20 @@ df_final[&quot;Date&quot;] = df_final[&quot;Date&quot;].apply(\
                             lambda x: x.strftime(&quot;%b-%d&quot;))
 df_final
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-28.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-28.png" /></figure>
 <h2>Solution, 2.0</h2>
 <p>The solution I just shared is the one I ended up providing to my client. And it worked okay. This was back in mid July 2021. I had always planned to document the process to the solution, but just never got round to it. When I finally did so last week (last week of August 2021), I realised as I was going through the code that there were a number of ways I could have done a better job.</p>
 <p>Thus version 2.</p>
 <p>The first part of reading in the file remained as is.</p>
 <p>The next part of extracting the various categories (World Info and dates) changed drastically, enabling me to cut off quite a bit of code in the process.</p>
 <p>I found that the way I was sub-setting the data with double brackets returned a multi-indexed dataframe, which meant the need to flatten it at some point. But if I used just single brackets, I could get the data needed, but without the additional index level. This allowed me to get rid of the code required to flatten the index and rename the columns.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-29.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-29.png" /></figure>
 <p>I also found that I could create a list of column names, and use that to extract the various categories in one subsequent <code>for</code> loop instead of the three different <code>for</code> loops I had in version 1.</p>
 <p>This version also got rid of the <code>globals()</code> method. I realised I was overthinking in using it. I did not have to generate variable names, since I was appending the dataframes to be concatenated directly to a list. There was no point at which I needed to reference the individual dataframes.</p>
 <p>I was able to get rid of a fourth <code>for</code> loop used to do a final concatenation by combining it with the the category extraction <code>for</code> loop. Within that <code>for</code> loop, I rearranged the code to get rid of the need for code to relocate the <code>date</code> column.</p>
 <p>The final part of formatting the <code>date</code> column remained unchanged.</p>
 <p>Version 2 cut down the lines of code by two thirds, from 42 to 14 lines.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-30.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-30.png" /></figure>
 <h2>Final Touches</h2>
 <p>With the main task of solving the primary pain point done, I figured I could add some features to sweeten the solution.</p>
 <p>The two features I decided to add were file open and save file dialogue windows. I implemented this using the <code>tkinter</code> library.</p>
@@ -565,9 +574,9 @@ if file:
     file.close()
 </code></pre>
 <p>I also added a prompt asking the user to type in the sheet name to use. Previously I had hard coded this.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-31.gif" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-31.gif" /></figure>
 <p>I made a separate script that can be called from the command line as well…</p>
-<p><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-32.gif" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/fantasy-sci-fi-census/img-32.gif" /></figure>
 <h2>Conclusion</h2>
 <p>A part of me did not want to publish this article initially. I felt as though the version one solution I came up with was not elegant. Or efficient. Or whatever other reason.</p>
 <p>After my client sent me a message describing how this solution really helped her carry out her tasks efficiently, stating how she knew that without this code, she may have had to spend a day or two preparing the Excel files for analysis, with the solution I offered her cutting that time down from two days to just under an hour, I knew I just had to publish.</p>

@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">11 Sep 2026</p>
   <h1>Welcome</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Adult spittlebug howdy! by Eric Gitonga" src="/assets/blog/welcome/img-01.jpg" /></p>
-<p><em>Adult spittlebug howdy! by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Adult spittlebug howdy! by Eric Gitonga" src="/assets/blog/welcome/img-01.jpg" /><figcaption><em>Adult spittlebug howdy! by Eric Gitonga</em></figcaption></figure>
 <p>I am a dual-brained jack of all trades based in Nairobi, building web platforms, community tools, and AI workflows for organisations — when I’m not behind a macro lens documenting bugs.</p>
 <p>The other half of that brain stays busy making art. Beyond chasing dudus up close with a macro lens, I photograph beauty in the ordinary, and spend quiet stretches with pen, ink, and watercolour.</p>
 <p>This blog is where all of that work meets in writing.</p>

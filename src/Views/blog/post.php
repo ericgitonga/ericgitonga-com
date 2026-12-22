@@ -86,10 +86,11 @@ $nextPost = $nextPost ?? null;
   }
   .post-body figure.post-figure img { margin: 0 auto; }
   .post-body figcaption {
-    font-family: var(--mono);
-    font-size: .74rem;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: .92rem;
     color: var(--ink-muted);
-    margin-top: .5rem;
+    margin-top: .55rem;
     text-align: center;
   }
   .post-body blockquote {

@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">07 Jun 2018</p>
   <h1>Rediscovering the Joy of Linux*</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Masochist shaving yak dreaming of Linux by Eric Gitonga" src="/assets/blog/rediscovering-the-joy-of-linux/img-01.jpg" /></p>
-<p><em>Masochist shaving yak dreaming of Linux by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Masochist shaving yak dreaming of Linux by Eric Gitonga" src="/assets/blog/rediscovering-the-joy-of-linux/img-01.jpg" /><figcaption><em>Masochist shaving yak dreaming of Linux by Eric Gitonga</em></figcaption></figure>
 <p>Recently I installed Ubuntu 18.04 to dual boot on a troublesome laptop alongside Windows 10. Everything went relatively fine eventually. That is after a rocky start trying to get my files on Windows backed up. I had to do so via a LiveCD before installing Ubuntu. That took quite some time. The hard disk is probably faulty, so it has to be replaced soon. Once it was up and running, it was time to install the various software applications I need.</p>
 <p>I found that Cinelerra isn’t natively supported by Ubuntu, so I need to figure out how to get that sorted. It is such a powerful tool from what I have read of it (and with such beautiful results as shown in the sample of user videos on its site) that I have to grok it.</p>
 <p>I was surprised to see that Blender is supported. I really shouldn’t have, seeing as it is open source, but I guess using it in Windows had made me forget its open source origins.</p>

@@ -114,6 +114,28 @@ final class Database
 
             self::ensureColumn($pdo, 'mysql', 'mpesa_codes', 'order_id', 'VARCHAR(32) NULL');
             self::ensureColumn($pdo, 'mysql', 'orders', 'notification_status', "VARCHAR(32) NOT NULL DEFAULT 'pending'");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_subscribers (
+                email_hash VARCHAR(64) PRIMARY KEY,
+                email VARCHAR(191) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'pending',
+                source VARCHAR(48) NOT NULL DEFAULT 'web',
+                confirm_token_hash VARCHAR(64) NULL,
+                confirm_expires_at INT UNSIGNED NULL,
+                unsub_token VARCHAR(64) NOT NULL,
+                consent_notice_version VARCHAR(48) NOT NULL DEFAULT '2026-12-22',
+                subscribed_at INT UNSIGNED NOT NULL,
+                confirmed_at INT UNSIGNED NULL,
+                unsubscribed_at INT UNSIGNED NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_dispatch_log (
+                slug VARCHAR(191) PRIMARY KEY,
+                recipient_count INT UNSIGNED NOT NULL,
+                sent_count INT UNSIGNED NOT NULL,
+                failed_count INT UNSIGNED NOT NULL,
+                dispatched_at INT UNSIGNED NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         } else {
             $pdo->exec("CREATE TABLE IF NOT EXISTS used_signatures (
                 sig TEXT PRIMARY KEY,
@@ -152,6 +174,28 @@ final class Database
 
             self::ensureColumn($pdo, 'sqlite', 'mpesa_codes', 'order_id', 'TEXT NULL');
             self::ensureColumn($pdo, 'sqlite', 'orders', 'notification_status', "TEXT NOT NULL DEFAULT 'pending'");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_subscribers (
+                email_hash TEXT PRIMARY KEY,
+                email TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                source TEXT NOT NULL DEFAULT 'web',
+                confirm_token_hash TEXT NULL,
+                confirm_expires_at INTEGER NULL,
+                unsub_token TEXT NOT NULL,
+                consent_notice_version TEXT NOT NULL DEFAULT '2026-12-22',
+                subscribed_at INTEGER NOT NULL,
+                confirmed_at INTEGER NULL,
+                unsubscribed_at INTEGER NULL
+            )");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_dispatch_log (
+                slug TEXT PRIMARY KEY,
+                recipient_count INTEGER NOT NULL,
+                sent_count INTEGER NOT NULL,
+                failed_count INTEGER NOT NULL,
+                dispatched_at INTEGER NOT NULL
+            )");
         }
     }
 
@@ -176,12 +220,13 @@ final class Database
     }
 
     /**
-     * Expire short-lived anti-spam records (#59, H04).
+     * Expire short-lived anti-spam records and abandoned pending blog signups (#59, #64, H04).
      * - used_signatures older than 24h
      * - spam_rate_limits `_15m` buckets older than 24h (window_hour stores floor(ts/900))
      * - spam_rate_limits hourly buckets older than 48h (window_hour stores floor(ts/3600))
+     * - blog_subscribers still `pending` more than 7 days past confirm token expiry
      *
-     * @return array{used_signatures: int, rate_15m: int, rate_hourly: int}
+     * @return array{used_signatures: int, rate_15m: int, rate_hourly: int, abandoned_subscribers: int}
      */
     public static function pruneExpiredOperationalRecords(?PDO $pdo = null, int $now = 0): array
     {
@@ -200,10 +245,15 @@ final class Database
         $rhStmt = $db->prepare("DELETE FROM spam_rate_limits WHERE ip_hash NOT LIKE '%_15m' AND window_hour < ?");
         $rhStmt->execute([$cutHour]);
 
+        $subCutoff = $ts - 604800; // 7 days after confirm token expiry
+        $subStmt = $db->prepare("DELETE FROM blog_subscribers WHERE status = 'pending' AND confirm_expires_at IS NOT NULL AND confirm_expires_at < ?");
+        $subStmt->execute([$subCutoff]);
+
         return [
             'used_signatures' => $sigStmt->rowCount(),
             'rate_15m' => $r15Stmt->rowCount(),
             'rate_hourly' => $rhStmt->rowCount(),
+            'abandoned_subscribers' => $subStmt->rowCount(),
         ];
     }
 }

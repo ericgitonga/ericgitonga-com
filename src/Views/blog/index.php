@@ -90,4 +90,6 @@
       </li>
     <?php endforeach; ?>
   </ul>
+
+  <?php require __DIR__ . '/_subscribe.php'; ?>
 </div>

@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.10.0] - 2026-12-22
+
+### Added
+- **Self-Hosted Blog Email Subscriptions & Post Notifications (#63, #64, #65, #66)**:
+  - Added `blog_subscribers` and `blog_dispatch_log` tables (MySQL & SQLite) in `src/Config/Database.php` plus TTL pruning of abandoned pending signups (#64).
+  - Extended `Mailer::send()` backward-compatibly with optional HTML body and RFC 8058 `List-Unsubscribe` / `List-Unsubscribe-Post` headers (#64).
+  - Added `src/Services/BlogSubscriberService.php` implementing double opt-in (48h hashed token, anti-enumeration on active emails), idempotent unsubscribe, Substack CSV import (skipping `email_disabled`/invalid/unsubscribed rows), and `dry-run` / `test` / `send` post notifications with double-send protection (#64).
+  - Added `src/Views/blog/_subscribe.php` (unique DOM IDs, 7-layer anti-spam tokens, Kenya DPA 2019 notice disclosing Resend delivery) on `/blog` and every post, `src/Views/blog/subscription-status.php`, and routes `POST /api/blog/subscribe`, `GET /blog/confirm`, `GET/POST /blog/unsubscribe` (#65).
+  - Added fail-closed Bearer-token-protected `POST /api/blog/admin/import` and `POST /api/blog/admin/notify` endpoints (`BLOG_ADMIN_TOKEN >= 32 chars`) plus `scripts/notify_subscribers.py` CLI (`--import-csv`, `--dry-run`, `--test`, `--send`, `--force`) and updated `apps/hub/blog/MIGRATION.md` (#66).
+  - Added unit tests covering the full double opt-in lifecycle, CSV import rules, dispatch safeguards, view rendering, and fail-closed admin auth.
+
 ## [0.9.1] - 2026-12-22
 
 ### Fixed

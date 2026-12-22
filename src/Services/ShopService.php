@@ -51,22 +51,61 @@ final class ShopService
                 continue;
             }
             $cat = (string)($img['category'] ?? 'Other');
+            $rawSrc = (string)($img['src'] ?? $img['full'] ?? $img['thumb'] ?? '');
+            $rawThumb = (string)($img['thumb'] ?? $img['src'] ?? $img['full'] ?? '');
+            $rawThumbSm = (string)($img['thumb_sm'] ?? $img['thumb'] ?? $img['src'] ?? '');
+            $rawBookmark = isset($img['bookmark']) && $img['bookmark'] !== '' ? (string)$img['bookmark'] : null;
+
             $indexed[$id] = [
                 'id' => $id,
                 'title' => $img['title'] ?? $id,
                 'category' => $cat,
                 'collection' => self::getCollectionForCategory($cat),
-                'src' => $img['src'] ?? '',
-                'thumb' => $img['thumb'] ?? $img['src'] ?? '',
-                'thumb_sm' => $img['thumb_sm'] ?? $img['thumb'] ?? $img['src'] ?? '',
+                'src' => self::resolveAssetUrl($rawSrc) ?? '',
+                'thumb' => self::resolveAssetUrl($rawThumb) ?? '',
+                'thumb_sm' => self::resolveAssetUrl($rawThumbSm) ?? '',
                 'width' => (int)($img['width'] ?? 1500),
                 'height' => (int)($img['height'] ?? 1000),
-                'bookmark' => $img['bookmark'] ?? null,
+                'bookmark' => self::resolveAssetUrl($rawBookmark),
             ];
         }
 
         self::$catalogue = $indexed;
         return self::$catalogue;
+    }
+
+    /**
+     * Resolve shop catalogue image URLs cleanly across local preview, AngryHosting media,
+     * and legacy shop.ericgitonga.com fallback until the 106 MB catalogue is uploaded (#55).
+     */
+    public static function resolveAssetUrl(?string $path): ?string
+    {
+        if ($path === null) {
+            return null;
+        }
+        $trimmed = trim($path);
+        if ($trimmed === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $trimmed)) {
+            return $trimmed;
+        }
+
+        $normalized = '/' . ltrim($trimmed, '/');
+        if (is_file(AppConfig::publicDir(ltrim($normalized, '/')))) {
+            return $normalized;
+        }
+
+        $shopMediaBase = rtrim(AppConfig::env('SHOP_MEDIA_BASE_URL', ''), '/');
+        if ($shopMediaBase !== '') {
+            $prefix = '/static/images/catalogue';
+            if (str_starts_with($normalized, $prefix . '/')) {
+                return $shopMediaBase . substr($normalized, strlen($prefix));
+            }
+            return $shopMediaBase . $normalized;
+        }
+
+        return 'https://shop.ericgitonga.com' . $normalized;
     }
 
     public static function getCollectionForCategory(string $category): string

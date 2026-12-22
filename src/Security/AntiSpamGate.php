@@ -68,9 +68,9 @@ final class AntiSpamGate
         $ins = $db->prepare("INSERT INTO used_signatures (sig, created_at) VALUES (?, ?)");
         $ins->execute([$sig, $now]);
 
-        // Cleanup old signatures older than 24h
+        // Cleanup expired anti-spam signatures and rate-limit buckets (#59, H04)
         if (random_int(1, 50) === 1) {
-            $db->exec("DELETE FROM used_signatures WHERE created_at < " . ($now - 86400));
+            Database::pruneExpiredOperationalRecords($db, $now);
         }
 
         // Layer 3: Client-side interaction token (populated via JS)
@@ -116,46 +116,73 @@ final class AntiSpamGate
             return ['valid' => false, 'error' => 'Invalid name format'];
         }
 
-        // Layer 5: Circuit-breaker Rate Limiting (per-IP <= 2/15min, <= 5/24h, global <= 15/1h per GEMINI.md)
+        // Layer 5: Atomic circuit-breaker Rate Limiting (per-IP <= 2/15min, <= 5/24h, global <= 15/1h) (#58, H03)
         $ipHash = hash_hmac('sha256', $clientIp, AppConfig::getHmacSecret());
         $currentHour = (int)floor($now / 3600);
+        $window24hStart = $currentHour - 23; // inclusive rolling 24-hour window (24 hourly buckets)
         $window15m = (int)floor($now / 900);
         $key15m = substr($ipHash, 0, 48) . '_15m';
 
-        // 1. Check per-IP 15-minute rate limit (<= 2 per 15 mins)
-        $stmt15 = $db->prepare("SELECT count FROM spam_rate_limits WHERE ip_hash = ? AND window_hour = ?");
-        $stmt15->execute([$key15m, $window15m]);
-        if ((int)($stmt15->fetchColumn() ?: 0) >= 2) {
-            return ['valid' => false, 'error' => 'Rate limit exceeded (too many attempts in 15 minutes). Please try again later.'];
+        $startedTx = false;
+        if (!$db->inTransaction()) {
+            $db->beginTransaction();
+            $startedTx = true;
         }
 
-        // 2. Check per-IP hourly/daily rate limit (<= 5)
-        $limitStmt = $db->prepare("SELECT count FROM spam_rate_limits WHERE ip_hash = ? AND window_hour = ?");
-        $limitStmt->execute([$ipHash, $currentHour]);
-        $ipCount = (int)($limitStmt->fetchColumn() ?: 0);
-        if ($ipCount >= 5) {
-            return ['valid' => false, 'error' => 'Rate limit exceeded. Please try again later.'];
-        }
+        try {
+            // 1. Check per-IP 15-minute rate limit (<= 2 per 15 mins)
+            $stmt15 = $db->prepare("SELECT count FROM spam_rate_limits WHERE ip_hash = ? AND window_hour = ?");
+            $stmt15->execute([$key15m, $window15m]);
+            if ((int)($stmt15->fetchColumn() ?: 0) >= 2) {
+                if ($startedTx && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return ['valid' => false, 'error' => 'Rate limit exceeded (too many attempts in 15 minutes). Please try again later.'];
+            }
 
-        // 3. Global circuit-breaker check (<= 15 per hour across all visitors)
-        $globStmt = $db->prepare("SELECT SUM(count) FROM spam_rate_limits WHERE window_hour = ? AND ip_hash NOT LIKE '%_15m'");
-        $globStmt->execute([$currentHour]);
-        $globalCount = (int)($globStmt->fetchColumn() ?: 0);
-        if ($globalCount >= 15) {
-            return ['valid' => false, 'error' => 'Service is busy. Please try again in an hour.'];
-        }
+            // 2. Check per-IP rolling 24-hour rate limit (<= 5 per 24 hours)
+            $limitStmt = $db->prepare("SELECT COALESCE(SUM(count), 0) FROM spam_rate_limits WHERE ip_hash = ? AND window_hour >= ?");
+            $limitStmt->execute([$ipHash, $window24hStart]);
+            $ipDailyCount = (int)($limitStmt->fetchColumn() ?: 0);
+            if ($ipDailyCount >= 5) {
+                if ($startedTx && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return ['valid' => false, 'error' => 'Rate limit exceeded (24-hour quota reached). Please try again later.'];
+            }
 
-        // Increment counts
-        $driver = $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
-        if ($driver === 'mysql') {
-            $inc = $db->prepare("INSERT INTO spam_rate_limits (ip_hash, window_hour, count) VALUES (?, ?, 1)
-                ON DUPLICATE KEY UPDATE count = count + 1");
-        } else {
-            $inc = $db->prepare("INSERT INTO spam_rate_limits (ip_hash, window_hour, count) VALUES (?, ?, 1)
-                ON CONFLICT(ip_hash, window_hour) DO UPDATE SET count = count + 1");
+            // 3. Global circuit-breaker check (<= 15 per hour across all visitors)
+            $globStmt = $db->prepare("SELECT COALESCE(SUM(count), 0) FROM spam_rate_limits WHERE window_hour = ? AND ip_hash NOT LIKE '%_15m'");
+            $globStmt->execute([$currentHour]);
+            $globalCount = (int)($globStmt->fetchColumn() ?: 0);
+            if ($globalCount >= 15) {
+                if ($startedTx && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                return ['valid' => false, 'error' => 'Service is busy. Please try again in an hour.'];
+            }
+
+            // Atomically increment counters
+            $driver = $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'mysql') {
+                $inc = $db->prepare("INSERT INTO spam_rate_limits (ip_hash, window_hour, count) VALUES (?, ?, 1)
+                    ON DUPLICATE KEY UPDATE count = count + 1");
+            } else {
+                $inc = $db->prepare("INSERT INTO spam_rate_limits (ip_hash, window_hour, count) VALUES (?, ?, 1)
+                    ON CONFLICT(ip_hash, window_hour) DO UPDATE SET count = count + 1");
+            }
+            $inc->execute([$ipHash, $currentHour]);
+            $inc->execute([$key15m, $window15m]);
+
+            if ($startedTx && $db->inTransaction()) {
+                $db->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($startedTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
         }
-        $inc->execute([$ipHash, $currentHour]);
-        $inc->execute([$key15m, $window15m]);
 
         return ['valid' => true, 'error' => ''];
     }

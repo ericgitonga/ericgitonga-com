@@ -7,6 +7,28 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.9.0] - 2026-12-22
+
+### Added
+- **PHP Production Cutover Readiness (#54, #55)**:
+  - Fixed `content/media/manifest.json` `drops` URLs from `/assets/drops/...` to `/media/drops/Drops/...`.
+  - Bundled all 25 Dudus species card photos into `public/photos/` so every card renders without 404s.
+  - Updated `ShopService::loadCatalogue()` with `resolveAssetUrl()` mapping `$img['full']` → `src`, supporting `SHOP_MEDIA_BASE_URL`, and falling back cleanly to `https://shop.ericgitonga.com` until the 106 MB catalogue is uploaded.
+  - Replaced placeholder M-Pesa details in `src/Views/shop/checkout.php` with `MPESA_NUMBER` / `MPESA_NAME` configuration (`+254725561459` / `Eric Mbaya`).
+  - Added resumable strict-FTPS uploader `scripts/upload_shop_catalogue.py` and step-by-step cutover runbook `docs/PHP_CUTOVER_RUNBOOK.md`.
+
+### Security & Reliability
+- **Transactional Checkout & Notification Tracking (`H01`, `M01`, #56)**:
+  - Added `mpesa_codes.order_id` and `orders.notification_status` with idempotent migrations in `src/Config/Database.php`.
+  - Wrapped `MpesaLedger::checkAndRecord()` and order insertion in one database transaction inside `ShopController::checkoutSubmit()`, preventing orphan locked M-Pesa codes on failure, and persisted `notification_status` (`sent` / `pending_retry`).
+- **Kenya DPA 2019 Privacy Notice Alignment (`H02`, #57)**:
+  - Updated `src/Views/layouts/modal-contact.php`, `src/Views/shop/checkout.php`, and `apps/hub/index.html` to accurately disclose hosting, email delivery (Resend), and courier processing rather than categorical "never shared with third parties" claims, and added the data-rights contact (`gitonga@gmail.com`).
+- **Rolling 24h Atomic Anti-Spam Quota (`H03`, #58)**:
+  - Updated `AntiSpamGate::verifySubmission()` to enforce `<= 5 / 24h` across all 24 hourly buckets inside a database transaction.
+- **Retention Pruning & Simulation Log Minimization (`H04`, `M04`, #59)**:
+  - Added `Database::pruneExpiredOperationalRecords()` expiring `used_signatures` (>24h), `_15m` rate buckets (>24h), and hourly rate buckets (>48h).
+  - Minimized `Mailer::send()` simulation logs to non-PII metadata (timestamp, event ID, recipient domain, sanitized truncated subject, body byte length) without storing correspondence bodies or full emails.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added

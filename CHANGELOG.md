@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.9.1] - 2026-12-22
+
+### Fixed
+- **Shop Catalogue FTPS Uploader (`scripts/upload_shop_catalogue.py`) (#61)**:
+  - Fixed `DEFAULT_REMOTE_ROOT` from `/ericgitonga.com/media/shop-catalogue` to `/ericgitonga.com/media/html/shop-catalogue` to match `media.ericgitonga.com`'s actual document root.
+  - Aligned credential lookup with `scripts/upload_plate_photo.py` (`~/.config/ericgitonga/ftp.env`, `ANGRYHOSTING_FTP_PASSWORD`, `.env.local`, `~/.env.local`, `~/.env`) and added interactive prompting with secure `0600` persistence when credentials are missing.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

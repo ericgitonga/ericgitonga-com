@@ -3,7 +3,7 @@
 
 Uploads `{thumbs,thumbs-sm,full,bookmarks}` from
 `/home/gitonga/Develop/projects/dudu-merchandise/static/images/catalogue`
-to `/ericgitonga.com/media/shop-catalogue/` without committing 106 MB into Git.
+to `/ericgitonga.com/media/html/shop-catalogue/` without committing 98.7 MB into Git.
 
 Features:
 - Strict TLS 1.2+ FTPS via `.github/scripts/ftps_deploy.py::connect_verified_ftps`
@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import posixpath
 import sys
@@ -27,10 +28,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / ".github" / "scripts"))
 
 DEFAULT_SOURCE = Path("/home/gitonga/Develop/projects/dudu-merchandise/static/images/catalogue")
-DEFAULT_REMOTE_ROOT = "/ericgitonga.com/media/shop-catalogue"
+DEFAULT_REMOTE_ROOT = "/ericgitonga.com/media/html/shop-catalogue"
 SUBDIRS = ("thumbs", "thumbs-sm", "full", "bookmarks")
-CONFIG_PATH = Path.home() / ".config" / "ericgitonga_ftp.env"
-ENV_LOCAL_PATH = REPO_ROOT / ".env.local"
+CONFIG_PATH = Path.home() / ".config" / "ericgitonga" / "ftp.env"
+LEGACY_CONFIG_PATH = Path.home() / ".config" / "ericgitonga_ftp.env"
+CANDIDATE_ENV_FILES = (
+    CONFIG_PATH,
+    LEGACY_CONFIG_PATH,
+    REPO_ROOT / ".env.production.local",
+    REPO_ROOT / ".env.local",
+    Path.home() / ".env.local",
+    Path.home() / ".env",
+)
 
 
 def load_env_file(path: Path) -> dict[str, str]:
@@ -48,19 +57,51 @@ def load_env_file(path: Path) -> dict[str, str]:
 
 def load_ftp_creds() -> tuple[str, str, str]:
     file_env: dict[str, str] = {}
-    file_env.update(load_env_file(ENV_LOCAL_PATH))
-    file_env.update(load_env_file(CONFIG_PATH))
+    # Load lowest-priority files first so ~/.config/ericgitonga/ftp.env wins
+    for env_file in reversed(CANDIDATE_ENV_FILES):
+        file_env.update(load_env_file(env_file))
 
     def get(*keys: str) -> str:
         for k in keys:
             val = os.environ.get(k) or file_env.get(k) or ""
-            if val.strip():
-                return val.strip()
+            cleaned = val.strip()
+            if cleaned and cleaned not in ("[SENSITIVE]", '"[SENSITIVE]"'):
+                return cleaned
         return ""
 
     host = get("ANGRYHOSTING_FTP_HOST", "FTP_SERVER")
     user = get("ANGRYHOSTING_FTP_USER", "FTP_USERNAME")
-    passwd = get("ANGRYHOSTING_FTP_PASS", "FTP_PASSWORD")
+    passwd = get("ANGRYHOSTING_FTP_PASSWORD", "ANGRYHOSTING_FTP_PASS", "FTP_PASSWORD")
+    return host, user, passwd
+
+
+def prompt_and_save_ftp_creds(host: str, user: str, passwd: str) -> tuple[str, str, str]:
+    changed = False
+    if not host:
+        val = input("Enter AngryHosting FTPS Host [default: angryhosting.com]: ").strip()
+        host = val or "angryhosting.com"
+        changed = True
+    if not user:
+        user = input("Enter AngryHosting FTPS Username: ").strip()
+        changed = True
+    if not passwd:
+        passwd = getpass.getpass("Enter AngryHosting FTPS Password: ").strip()
+        changed = True
+
+    if changed and host and user and passwd:
+        try:
+            CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+            CONFIG_PATH.write_text(
+                f"ANGRYHOSTING_FTP_HOST={host}\n"
+                f"ANGRYHOSTING_FTP_USER={user}\n"
+                f"ANGRYHOSTING_FTP_PASSWORD={passwd}\n",
+                encoding="utf-8",
+            )
+            os.chmod(CONFIG_PATH, 0o600)
+            print(f"Saved credentials securely to {CONFIG_PATH} (mode 0600)")
+        except Exception as exc:
+            print(f"Warning: could not save credentials to {CONFIG_PATH}: {exc}")
+
     return host, user, passwd
 
 
@@ -119,10 +160,13 @@ def main() -> None:
         return
 
     host, user, passwd = load_ftp_creds()
+    if (not host or not user or not passwd) and sys.stdin.isatty():
+        print(f"FTPS credentials not found in environment or {CONFIG_PATH}.")
+        host, user, passwd = prompt_and_save_ftp_creds(host, user, passwd)
     if not host or not user or not passwd:
         raise SystemExit(
-            "Missing FTPS credentials. Set ANGRYHOSTING_FTP_HOST / _USER / _PASS (or FTP_SERVER / _USERNAME / _PASSWORD) "
-            f"in environment or {CONFIG_PATH}."
+            "Missing FTPS credentials. Set ANGRYHOSTING_FTP_HOST / _USER / _PASSWORD "
+            f"(or FTP_SERVER / _USERNAME / _PASSWORD) in environment or {CONFIG_PATH}."
         )
 
     from ftps_deploy import connect_verified_ftps

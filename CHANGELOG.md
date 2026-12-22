@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.10.2] - 2026-12-23
+
+### Changed
+- **Blog Title (`Tech & Art with Eric`) (#70)**:
+  - Updated the blog title across `src/Views/blog/index.php`, `src/Controllers/BlogController.php`, `src/Views/layouts/base.php`, `src/Views/blog/subscription-status.php`, `src/Services/BlogSubscriberService.php`, `apps/hub/scripts/build_blog.py`, regenerated `apps/hub/blog*` pages, and both RSS feeds (`public/feed.xml`, `apps/hub/feed.xml`).
+  - Added blog title assertions in `tests/run_unit_tests.php`.
+
 ## [0.10.1] - 2026-12-23
 
 ### Changed

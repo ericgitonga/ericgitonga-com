@@ -41,7 +41,7 @@ FONT_LINKS = (
     '<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">\n'
     '<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">\n'
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
-    '<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">\n'
+    '<link rel="alternate" type="application/rss+xml" title="Tech &amp; Art with Eric" href="/feed.xml">\n'
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
     '<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500'
@@ -396,7 +396,8 @@ def page_shell(title: str, description: str, is_index: bool, extra_css: str, bod
     safe_title = html.escape(title, quote=True)
     safe_desc = html.escape(description, quote=True)
     blog_nav = '<span aria-current="page">Blog</span>' if is_index else '<a href="/blog">Blog</a>'
-    return f"""<title>{safe_title} — Eric Gitonga</title>
+    full_title = safe_title if is_index else f"{safe_title} — Tech &amp; Art with Eric"
+    return f"""<title>{full_title}</title>
 {FONT_LINKS}
 <meta name="description" content="{safe_desc}">
 
@@ -445,7 +446,7 @@ def render_index(posts: list[dict]) -> str:
         )
     body = (
         '<div class="page">\n'
-        "  <h1>Blog</h1>\n"
+        "  <h1>Tech &amp; Art with Eric</h1>\n"
         '  <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus,'
         " in whatever combination a given post needs.</p>\n"
         '  <a class="rss-link" href="/feed.xml">RSS Feed</a>\n'
@@ -453,7 +454,7 @@ def render_index(posts: list[dict]) -> str:
         "</div>"
     )
     return page_shell(
-        "Blog",
+        "Tech & Art with Eric",
         "Tech and art — software, photography, drawing, watercolour, and dudus.",
         True,
         INDEX_CSS,
@@ -525,7 +526,7 @@ def render_rss(posts: list[dict]) -> str:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
         "  <channel>\n"
-        "    <title>Eric Gitonga — Blog</title>\n"
+        "    <title>Tech &amp; Art with Eric</title>\n"
         f"    <link>{SITE_URL}/blog</link>\n"
         "    <description>Tech and art — software, photography, drawing, watercolour, and dudus.</description>\n"
         "    <language>en</language>\n"

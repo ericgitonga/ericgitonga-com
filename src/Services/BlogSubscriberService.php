@@ -84,7 +84,7 @@ final class BlogSubscriberService
         }
 
         $confirmUrl = AppConfig::baseUrl('/blog/confirm?token=' . urlencode($rawToken));
-        $subject = 'Confirm your subscription to Eric Gitonga\'s blog';
+        $subject = 'Confirm your subscription to Tech & Art with Eric';
         $text = "Hi,\n\n"
             . "Please confirm you want to receive email notifications when a new post is published on ericgitonga.com/blog:\n\n"
             . "{$confirmUrl}\n\n"
@@ -444,7 +444,7 @@ final class BlogSubscriberService
         return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' . $heading . '</title></head>'
             . '<body style="margin:0;padding:24px;background:#f3efe3;color:#241f16;font-family:Georgia,serif;">'
             . '<div style="max-width:560px;margin:0 auto;background:#f3efe3;border:1px solid #d9cfb8;padding:32px;">'
-            . '<p style="margin:0 0 18px;font-family:monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#7a7160;">ERIC GITONGA / BLOG</p>'
+            . '<p style="margin:0 0 18px;font-family:monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#7a7160;">TECH &amp; ART WITH ERIC</p>'
             . '<h1 style="margin:0 0 18px;font-family:Georgia,serif;font-style:italic;font-weight:normal;font-size:28px;line-height:1.2;color:#241f16;">' . $heading . '</h1>'
             . $innerHtml
             . '<hr style="border:0;border-top:1px solid #d9cfb8;margin:32px 0 16px;">'

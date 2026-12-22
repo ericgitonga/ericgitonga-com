@@ -508,6 +508,34 @@ it('RSS feeds exist and contain 15 valid items pointing to ericgitonga.com/blog'
     }
 });
 
+it('BlogService::getAdjacentPosts and post view render 3-column bottom navigation', function () {
+    // Newest post: no Next, Previous = prompting-like-a-boss
+    $newest = BlogService::getAdjacentPosts('welcome');
+    assertEquals(null, $newest['next'], 'Newest post must have no Next');
+    assertTrue($newest['prev'] !== null, 'Newest post must have a Previous');
+    assertEquals('prompting-like-a-boss', $newest['prev']['slug']);
+
+    // Middle post: both Previous (older) and Next (newer)
+    $mid = BlogService::getAdjacentPosts('fantasy-sci-fi-census');
+    assertTrue($mid['prev'] !== null, 'Middle post must have a Previous');
+    assertTrue($mid['next'] !== null, 'Middle post must have a Next');
+    assertTrue($mid['prev']['date'] <= $mid['next']['date'], 'Previous must be older than Next');
+
+    // Oldest post: no Previous, Next exists
+    $oldest = BlogService::getAdjacentPosts('rediscovering-the-joy-of-linux');
+    assertEquals(null, $oldest['prev'], 'Oldest post must have no Previous');
+    assertTrue($oldest['next'] !== null, 'Oldest post must have a Next');
+
+    // Rendered middle post view includes all three nav controls
+    $ctrl = new \EricGitonga\Controllers\BlogController();
+    ob_start();
+    $ctrl->post(['slug' => 'fantasy-sci-fi-census']);
+    $rendered = ob_get_clean();
+    assertTrue(str_contains($rendered, '← Previous'), 'Renders ← Previous');
+    assertTrue(str_contains($rendered, '↑ Back to Blog'), 'Renders ↑ Back to Blog');
+    assertTrue(str_contains($rendered, 'Next →'), 'Renders Next →');
+});
+
 it('Database schema initializes orders table and stores order atomically', function () {
     $db = \EricGitonga\Config\Database::getPdo();
     $orderId = 'ord_test_' . bin2hex(random_bytes(4));

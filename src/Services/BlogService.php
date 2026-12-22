@@ -45,4 +45,25 @@ final class BlogService
         }
         return null;
     }
+
+    /**
+     * Return chronological neighbours for a post (prev = older, next = newer).
+     * getAllPosts() is sorted newest-first.
+     *
+     * @return array{prev: ?array, next: ?array}
+     */
+    public static function getAdjacentPosts(string $slug): array
+    {
+        $posts = self::getAllPosts();
+        $count = count($posts);
+        for ($i = 0; $i < $count; $i++) {
+            if ($posts[$i]['slug'] === $slug) {
+                return [
+                    'prev' => ($i + 1 < $count) ? $posts[$i + 1] : null,
+                    'next' => ($i - 1 >= 0) ? $posts[$i - 1] : null,
+                ];
+            }
+        }
+        return ['prev' => null, 'next' => null];
+    }
 }

@@ -1,5 +1,11 @@
 <?php
-/** @var array $post */
+/**
+ * @var array $post
+ * @var ?array $prevPost
+ * @var ?array $nextPost
+ */
+$prevPost = $prevPost ?? null;
+$nextPost = $nextPost ?? null;
 ?>
 <style>
   .post-page {
@@ -115,15 +121,54 @@
     padding: .1em .3em;
   }
   .post-body pre code { background: none; padding: 0; font-size: inherit; }
-  .back-link {
-    display: inline-block;
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 1rem;
     margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .post-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+  }
+  .post-nav-prev { justify-self: start; text-align: left; }
+  .post-nav-blog { justify-self: center; text-align: center; }
+  .post-nav-next { justify-self: end; text-align: right; }
+  .post-nav-label {
     font-family: var(--mono);
-    font-size: .78rem;
-    text-transform: uppercase;
+    font-size: .76rem;
+    letter-spacing: .04em;
     color: var(--accent);
-    border-bottom: 1px solid var(--accent);
-    padding-bottom: .2rem;
+    border-bottom: 1px solid var(--accent-dim);
+    padding-bottom: .15rem;
+    white-space: nowrap;
+    width: fit-content;
+    transition: border-color .15s ease;
+  }
+  .post-nav-next .post-nav-label { align-self: flex-end; }
+  .post-nav-blog .post-nav-label { align-self: center; }
+  .post-nav-link:hover .post-nav-label,
+  .post-nav-link:focus-visible .post-nav-label { border-color: var(--accent); }
+  .post-nav-title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: .92rem;
+    line-height: 1.3;
+    color: var(--ink-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  @media (max-width: 520px) {
+    .post-nav { gap: .6rem; }
+    .post-nav-label { font-size: .7rem; }
+    .post-nav-title { display: none; }
   }
 </style>
 
@@ -141,5 +186,27 @@
     <?= $post['body_html'] ?>
   </div>
 
-  <a class="back-link" href="/blog">← Back to Blog</a>
+  <nav class="post-nav" aria-label="Post navigation">
+    <?php if ($prevPost !== null): ?>
+      <a class="post-nav-link post-nav-prev" href="/blog/<?= htmlspecialchars($prevPost['slug'], ENT_QUOTES, 'UTF-8') ?>">
+        <span class="post-nav-label">← Previous</span>
+        <span class="post-nav-title"><?= htmlspecialchars($prevPost['title'], ENT_QUOTES, 'UTF-8') ?></span>
+      </a>
+    <?php else: ?>
+      <span aria-hidden="true"></span>
+    <?php endif; ?>
+
+    <a class="post-nav-link post-nav-blog" href="/blog">
+      <span class="post-nav-label">↑ Back to Blog</span>
+    </a>
+
+    <?php if ($nextPost !== null): ?>
+      <a class="post-nav-link post-nav-next" href="/blog/<?= htmlspecialchars($nextPost['slug'], ENT_QUOTES, 'UTF-8') ?>">
+        <span class="post-nav-label">Next →</span>
+        <span class="post-nav-title"><?= htmlspecialchars($nextPost['title'], ENT_QUOTES, 'UTF-8') ?></span>
+      </a>
+    <?php else: ?>
+      <span aria-hidden="true"></span>
+    <?php endif; ?>
+  </nav>
 </div>

@@ -48,6 +48,12 @@ $router->post('/api/contact', [ContactController::class, 'submit']);
 
 // ── Blog ──
 $router->get('/blog', [BlogController::class, 'index']);
+$router->get('/blog/confirm', [BlogController::class, 'confirm']);
+$router->get('/blog/unsubscribe', [BlogController::class, 'unsubscribe']);
+$router->post('/blog/unsubscribe', [BlogController::class, 'unsubscribe']);
+$router->post('/api/blog/subscribe', [BlogController::class, 'subscribe']);
+$router->post('/api/blog/admin/import', [BlogController::class, 'adminImport']);
+$router->post('/api/blog/admin/notify', [BlogController::class, 'adminNotify']);
 $router->get('/blog/{slug}', [BlogController::class, 'post']);
 
 // ── Dudus Companion ──

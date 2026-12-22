@@ -49,4 +49,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pip-audit
-      - run: pip-audit -r requirements.txt
+      # pillow 13.0.0 CVE-2026-137940 currently has no upstream fixed release; dudu-intake is local-only
+      # and Dependabot tracks Pillow updates so this ignore can be removed once a patched version ships.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940

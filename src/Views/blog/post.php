@@ -186,6 +186,8 @@ $nextPost = $nextPost ?? null;
     <?= $post['body_html'] ?>
   </div>
 
+  <?php require __DIR__ . '/_subscribe.php'; ?>
+
   <nav class="post-nav" aria-label="Post navigation">
     <?php if ($prevPost !== null): ?>
       <a class="post-nav-link post-nav-prev" href="/blog/<?= htmlspecialchars($prevPost['slug'], ENT_QUOTES, 'UTF-8') ?>">

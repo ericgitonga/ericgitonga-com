@@ -844,6 +844,158 @@ it('M04: Mailer simulation logs omit message bodies and email local-parts (#59)'
     assertTrue(!str_contains($log, $secretBody), 'Log must NOT retain correspondence body');
 });
 
+// ── 13. Self-Hosted Blog Email Subscriptions (#63-#66) ──────────────────────
+it('BlogSubscriberService double opt-in, expiry, anti-enumeration, and idempotent unsubscribe (#64)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $email = 'reader_' . bin2hex(random_bytes(3)) . '@example.com';
+
+    // Invalid email rejected
+    $bad = \EricGitonga\Services\BlogSubscriberService::requestSubscription('not-an-email', '2026-12-22', $db);
+    assertTrue(!$bad['success'], 'Invalid email must be rejected');
+
+    // Valid request creates pending row with hashed confirm token
+    $req = \EricGitonga\Services\BlogSubscriberService::requestSubscription($email, '2026-12-22', $db);
+    assertTrue($req['success'], 'Subscription request must succeed');
+    assertTrue(!empty($req['confirm_token']), 'Testing mode returns confirm token');
+    $token = (string)$req['confirm_token'];
+
+    // Invalid token format rejected
+    $inv = \EricGitonga\Services\BlogSubscriberService::confirmByToken('bad-token', $db);
+    assertTrue(!$inv['success'], 'Invalid token must fail');
+
+    // Valid token activates subscriber
+    $conf = \EricGitonga\Services\BlogSubscriberService::confirmByToken($token, $db);
+    assertTrue($conf['success'], 'Valid confirm token must activate subscriber');
+    assertEquals('confirmed', $conf['status']);
+
+    // Reusing consumed token fails
+    $reuse = \EricGitonga\Services\BlogSubscriberService::confirmByToken($token, $db);
+    assertTrue(!$reuse['success'], 'Consumed token must not confirm twice');
+
+    // Re-subscribing active address returns identical anti-enumeration message without downgrading
+    $dup = \EricGitonga\Services\BlogSubscriberService::requestSubscription($email, '2026-12-22', $db);
+    assertTrue($dup['success'] && $dup['already_active'], 'Already active returns anti-enumeration success');
+
+    // Fetch unsub token & unsubscribe idempotently
+    $hash = \EricGitonga\Services\BlogSubscriberService::emailHash($email);
+    $stmt = $db->prepare("SELECT status, unsub_token FROM blog_subscribers WHERE email_hash = ?");
+    $stmt->execute([$hash]);
+    $row = $stmt->fetch();
+    assertEquals('active', $row['status'], 'Subscriber must stay active');
+
+    $unsub1 = \EricGitonga\Services\BlogSubscriberService::unsubscribeByToken((string)$row['unsub_token'], $db);
+    assertTrue($unsub1['success'] && $unsub1['status'] === 'unsubscribed', 'Unsubscribe succeeds');
+    $unsub2 = \EricGitonga\Services\BlogSubscriberService::unsubscribeByToken((string)$row['unsub_token'], $db);
+    assertTrue($unsub2['success'] && $unsub2['status'] === 'unsubscribed', 'Unsubscribe is idempotent');
+
+    // Expired confirm token rejected & abandoned pending pruned
+    $expEmail = 'expired_' . bin2hex(random_bytes(3)) . '@example.com';
+    $expReq = \EricGitonga\Services\BlogSubscriberService::requestSubscription($expEmail, '2026-12-22', $db);
+    $expHash = \EricGitonga\Services\BlogSubscriberService::emailHash($expEmail);
+    $db->prepare("UPDATE blog_subscribers SET confirm_expires_at = ? WHERE email_hash = ?")
+        ->execute([time() - 700000, $expHash]);
+    $expConf = \EricGitonga\Services\BlogSubscriberService::confirmByToken((string)$expReq['confirm_token'], $db);
+    assertTrue(!$expConf['success'] && $expConf['status'] === 'expired', 'Expired token must be rejected');
+
+    $pruned = \EricGitonga\Config\Database::pruneExpiredOperationalRecords($db, time());
+    assertTrue($pruned['abandoned_subscribers'] >= 1, 'Should prune abandoned pending subscriber');
+});
+
+it('BlogSubscriberService CSV import skips disabled/invalid/unsubscribed and never reactivates (#64, #66)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $unsubEmail = 'stayunsub_' . bin2hex(random_bytes(3)) . '@example.com';
+    $freshEmail = 'freshimport_' . bin2hex(random_bytes(3)) . '@example.com';
+    $disabledEmail = 'disabled_' . bin2hex(random_bytes(3)) . '@example.com';
+
+    // Create an unsubscribed reader
+    $r = \EricGitonga\Services\BlogSubscriberService::requestSubscription($unsubEmail, '2026-12-22', $db);
+    \EricGitonga\Services\BlogSubscriberService::confirmByToken((string)$r['confirm_token'], $db);
+    $h = \EricGitonga\Services\BlogSubscriberService::emailHash($unsubEmail);
+    $utStmt = $db->prepare("SELECT unsub_token FROM blog_subscribers WHERE email_hash = ?");
+    $utStmt->execute([$h]);
+    \EricGitonga\Services\BlogSubscriberService::unsubscribeByToken((string)$utStmt->fetchColumn(), $db);
+
+    $res = \EricGitonga\Services\BlogSubscriberService::importFromRows([
+        ['email' => 'bad@@email', 'email_disabled' => 'false'],
+        ['email' => $disabledEmail, 'email_disabled' => 'true'],
+        ['email' => $unsubEmail, 'email_disabled' => 'false'],
+        ['email' => $freshEmail, 'email_disabled' => 'false'],
+        ['email' => $freshEmail, 'email_disabled' => 'false'],
+    ], $db);
+
+    assertEquals(1, $res['imported'], 'Should import exactly 1 fresh email');
+    assertEquals(1, $res['skipped_invalid'], 'Should skip 1 invalid email');
+    assertEquals(1, $res['skipped_disabled'], 'Should skip 1 disabled email');
+    assertEquals(1, $res['skipped_unsubscribed'], 'Should never reactivate unsubscribed email');
+    assertEquals(1, $res['skipped_existing'], 'Should skip duplicate active email');
+});
+
+it('BlogSubscriberService sendPostNotification supports dry-run, test, send, and double-send guard (#64, #66)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $posts = BlogService::getAllPosts();
+    $slug = $posts[0]['slug'];
+
+    $dry = \EricGitonga\Services\BlogSubscriberService::sendPostNotification($slug, 'dry-run', null, false, $db);
+    assertTrue($dry['success'] && $dry['mode'] === 'dry-run', 'dry-run succeeds');
+    assertTrue($dry['recipient_count'] >= 1, 'Should see active subscriber(s)');
+
+    $test = \EricGitonga\Services\BlogSubscriberService::sendPostNotification($slug, 'test', 'preview@example.com', false, $db);
+    assertTrue($test['success'] && $test['sent_count'] === 1, 'test mode sends single email');
+
+    $send = \EricGitonga\Services\BlogSubscriberService::sendPostNotification($slug, 'send', null, false, $db);
+    assertTrue($send['success'] && $send['sent_count'] >= 1, 'live send dispatches to active subscribers');
+
+    $repeat = \EricGitonga\Services\BlogSubscriberService::sendPostNotification($slug, 'send', null, false, $db);
+    assertTrue(!$repeat['success'] && !empty($repeat['already_dispatched']), 'Blocks accidental double-send');
+
+    $forced = \EricGitonga\Services\BlogSubscriberService::sendPostNotification($slug, 'send', null, true, $db);
+    assertTrue($forced['success'], 'Allows explicit --force resend');
+});
+
+it('BlogController renders double opt-in subscribe form on index and posts and fails closed on admin endpoints (#65, #66)', function () {
+    $ctrl = new \EricGitonga\Controllers\BlogController();
+
+    ob_start();
+    $ctrl->index();
+    $indexHtml = ob_get_clean();
+    assertTrue(str_contains($indexHtml, 'action="/api/blog/subscribe"'), 'Blog index contains subscribe form');
+    assertTrue(str_contains($indexHtml, 'Resend'), 'Subscribe form discloses Resend');
+
+    $posts = BlogService::getAllPosts();
+    ob_start();
+    $ctrl->post(['slug' => $posts[0]['slug']]);
+    $postHtml = ob_get_clean();
+    assertTrue(str_contains($postHtml, 'action="/api/blog/subscribe"'), 'Blog post contains subscribe form');
+
+    // Admin endpoint fails closed (503) when BLOG_ADMIN_TOKEN is unset
+    $origMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+    $origAuth = $_SERVER['HTTP_AUTHORIZATION'] ?? null;
+    putenv('BLOG_ADMIN_TOKEN=');
+    $_ENV['BLOG_ADMIN_TOKEN'] = '';
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    unset($_SERVER['HTTP_AUTHORIZATION']);
+    try {
+        ob_start();
+        $ctrl->adminNotify();
+        $out = json_decode(ob_get_clean(), true);
+        assertTrue(is_array($out) && !$out['success'], 'adminNotify fails closed without token');
+        assertTrue(str_contains((string)($out['error'] ?? ''), 'BLOG_ADMIN_TOKEN'), 'Reports missing BLOG_ADMIN_TOKEN');
+
+        putenv('BLOG_ADMIN_TOKEN=' . str_repeat('a', 40));
+        $_ENV['BLOG_ADMIN_TOKEN'] = str_repeat('a', 40);
+        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer wrong_token';
+        ob_start();
+        $ctrl->adminNotify();
+        $out2 = json_decode(ob_get_clean(), true);
+        assertTrue(is_array($out2) && !$out2['success'] && ($out2['error'] ?? '') === 'Forbidden', 'Rejects invalid Bearer token');
+    } finally {
+        putenv('BLOG_ADMIN_TOKEN');
+        unset($_ENV['BLOG_ADMIN_TOKEN']);
+        if ($origMethod === null) unset($_SERVER['REQUEST_METHOD']); else $_SERVER['REQUEST_METHOD'] = $origMethod;
+        if ($origAuth === null) unset($_SERVER['HTTP_AUTHORIZATION']); else $_SERVER['HTTP_AUTHORIZATION'] = $origAuth;
+    }
+});
+
 echo "\n────────────────────────────────────────────────────────────\n";
 echo "Tests Passed: {$passed} | Tests Failed: {$failed}\n";
 echo "────────────────────────────────────────────────────────────\n";

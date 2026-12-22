@@ -57,6 +57,36 @@ hand — `build_blog.py` synchronizes and generates all of them deterministicall
 4. Run `php tests/run_unit_tests.php`, commit on a branch, push to `preview` to verify live, then
    merge the PR to `main`.
 
+## Email Subscriptions & New-Post Notifications
+
+Readers can subscribe directly on `/blog` and at the bottom of every post (double opt-in,
+7-layer anti-spam protection, Kenya DPA 2019 notice, and one-click unsubscribe via
+`/blog/unsubscribe`).
+
+### One-time server setup
+
+Add a strong random token (`>= 32` chars, e.g. `openssl rand -hex 32`) to
+`/ericgitonga.com/www/.env` on AngryHosting:
+
+```env
+BLOG_ADMIN_TOKEN=<64-hex-token>
+```
+
+### Importing Substack subscribers & sending notifications
+
+```bash
+# Preview import safely (never prints email addresses)
+python3 scripts/notify_subscribers.py --import-csv /path/to/email_list.ericgitonga.csv --dry-run
+
+# Import active subscribers (skips email_disabled and never reactivates unsubscribed readers)
+python3 scripts/notify_subscribers.py --import-csv /path/to/email_list.ericgitonga.csv
+
+# Preview, test, and send a new post
+python3 scripts/notify_subscribers.py my-new-post --dry-run
+python3 scripts/notify_subscribers.py my-new-post --test you@example.com
+python3 scripts/notify_subscribers.py my-new-post --send
+```
+
 ## Winding down Substack
 
 Substack does not support HTTP redirects to an external domain. Once production is live:

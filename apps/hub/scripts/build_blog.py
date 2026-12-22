@@ -9,10 +9,12 @@ on Vercel, so the generated files are what actually gets deployed.
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import email.utils
 import html
 import re
+import shutil
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
@@ -21,7 +23,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = ROOT.parent.parent
+CANONICAL_POSTS_DIR = REPO_ROOT / "content" / "blog"
+CANONICAL_ASSETS_DIR = REPO_ROOT / "public" / "assets" / "blog"
 POSTS_DIR = ROOT / "blog" / "posts"
+HUB_ASSETS_DIR = ROOT / "assets" / "blog"
 OUT_DIR = ROOT / "blog"
 INDEX_PATH = ROOT / "blog.html"
 HUB_FEED_PATH = ROOT / "feed.xml"
@@ -497,7 +502,11 @@ def render_post(post: dict, prev_post: dict | None = None, next_post: dict | Non
 
 
 def render_rss(posts: list[dict]) -> str:
-    now_rfc = email.utils.format_datetime(dt.datetime.now(dt.timezone.utc))
+    # Deterministic lastBuildDate derived from the newest post so repeated builds are byte-identical
+    newest_date = posts[0]["date"]
+    build_rfc = email.utils.format_datetime(
+        dt.datetime.combine(newest_date, dt.time(12, 0), tzinfo=dt.timezone.utc)
+    )
     items_xml = []
     for post in posts:
         url = f"{SITE_URL}/blog/{post['slug']}"
@@ -520,45 +529,165 @@ def render_rss(posts: list[dict]) -> str:
         f"    <link>{SITE_URL}/blog</link>\n"
         "    <description>Tech and art — software, photography, drawing, watercolour, and dudus.</description>\n"
         "    <language>en</language>\n"
-        f"    <lastBuildDate>{now_rfc}</lastBuildDate>\n"
+        f"    <lastBuildDate>{build_rfc}</lastBuildDate>\n"
         f'    <atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>\n'
         + "\n".join(items_xml)
         + "\n  </channel>\n</rss>\n"
     )
 
 
+def list_relative_files(base: Path, pattern: str = "*") -> dict[Path, Path]:
+    if not base.is_dir():
+        return {}
+    return {
+        p.relative_to(base): p
+        for p in sorted(base.rglob(pattern))
+        if p.is_file()
+    }
+
+
+def sync_markdown_and_assets(check_only: bool) -> list[str]:
+    """Sync canonical content/blog/*.md and public/assets/blog/** into apps/hub/."""
+    drifts: list[str] = []
+
+    # 1. Markdown posts: content/blog/*.md -> apps/hub/blog/posts/*.md
+    src_md = {p.name: p for p in sorted(CANONICAL_POSTS_DIR.glob("*.md"))}
+    dst_md = {p.name: p for p in sorted(POSTS_DIR.glob("*.md"))} if POSTS_DIR.is_dir() else {}
+
+    for name, src_path in src_md.items():
+        dst_path = POSTS_DIR / name
+        src_bytes = src_path.read_bytes()
+        if not dst_path.is_file() or dst_path.read_bytes() != src_bytes:
+            if check_only:
+                drifts.append(f"markdown out of sync: apps/hub/blog/posts/{name}")
+            else:
+                POSTS_DIR.mkdir(parents=True, exist_ok=True)
+                dst_path.write_bytes(src_bytes)
+                print(f"synced blog/posts/{name}")
+
+    for stale_name in sorted(set(dst_md) - set(src_md)):
+        if check_only:
+            drifts.append(f"stale markdown in hub: apps/hub/blog/posts/{stale_name}")
+        else:
+            dst_md[stale_name].unlink()
+            print(f"removed stale blog/posts/{stale_name}")
+
+    # 2. Blog assets: public/assets/blog/** -> apps/hub/assets/blog/**
+    src_assets = list_relative_files(CANONICAL_ASSETS_DIR)
+    dst_assets = list_relative_files(HUB_ASSETS_DIR)
+
+    for rel, src_path in src_assets.items():
+        dst_path = HUB_ASSETS_DIR / rel
+        if not dst_path.is_file() or dst_path.read_bytes() != src_path.read_bytes():
+            if check_only:
+                drifts.append(f"asset out of sync: apps/hub/assets/blog/{rel}")
+            else:
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_path, dst_path)
+                print(f"synced assets/blog/{rel}")
+
+    for stale_rel in sorted(set(dst_assets) - set(src_assets)):
+        if check_only:
+            drifts.append(f"stale asset in hub: apps/hub/assets/blog/{stale_rel}")
+        else:
+            stale_path = dst_assets[stale_rel]
+            stale_path.unlink()
+            print(f"removed stale assets/blog/{stale_rel}")
+            # Remove empty parent directories inside apps/hub/assets/blog
+            parent = stale_path.parent
+            while parent != HUB_ASSETS_DIR and parent.is_dir() and not any(parent.iterdir()):
+                parent.rmdir()
+                parent = parent.parent
+
+    return drifts
+
+
 def main() -> None:
-    OUT_DIR.mkdir(exist_ok=True)
-    md_files = sorted(POSTS_DIR.glob("*.md"))
+    parser = argparse.ArgumentParser(
+        description="Build or verify static hub blog pages, synced assets, and RSS feeds from content/blog."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify committed files match canonical content/blog and public/assets/blog without writing.",
+    )
+    args = parser.parse_args()
+
+    if not CANONICAL_POSTS_DIR.is_dir():
+        raise SystemExit(f"Canonical posts directory not found: {CANONICAL_POSTS_DIR}")
+
+    md_files = sorted(CANONICAL_POSTS_DIR.glob("*.md"))
     if not md_files:
-        raise SystemExit(f"No posts found in {POSTS_DIR}")
+        raise SystemExit(f"No posts found in {CANONICAL_POSTS_DIR}")
 
     posts = [load_post(p) for p in md_files]
-    posts.sort(key=lambda p: p["date"], reverse=True)
+    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
 
     slugs = [p["slug"] for p in posts]
     dupes = {s for s in slugs if slugs.count(s) > 1}
     if dupes:
         raise SystemExit(f"Duplicate slugs: {dupes}")
 
-    INDEX_PATH.write_text(render_index(posts), encoding="utf-8")
-    print(f"wrote {INDEX_PATH.relative_to(ROOT)}")
+    drifts = sync_markdown_and_assets(check_only=args.check)
 
+    if not args.check:
+        OUT_DIR.mkdir(exist_ok=True)
+
+    # Render & write or verify blog.html
+    expected_index = render_index(posts)
+    if args.check:
+        if not INDEX_PATH.is_file() or INDEX_PATH.read_text(encoding="utf-8") != expected_index:
+            drifts.append("apps/hub/blog.html is out of date")
+    else:
+        INDEX_PATH.write_text(expected_index, encoding="utf-8")
+        print(f"wrote {INDEX_PATH.relative_to(ROOT)}")
+
+    # Render & write or verify each post HTML
+    expected_html_names = {f"{p['slug']}.html" for p in posts}
     for i, post in enumerate(posts):
         prev_post = posts[i + 1] if i + 1 < len(posts) else None
         next_post = posts[i - 1] if i > 0 else None
         out_path = OUT_DIR / f"{post['slug']}.html"
-        out_path.write_text(render_post(post, prev_post, next_post), encoding="utf-8")
-        print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
+        expected_post_html = render_post(post, prev_post, next_post)
+        if args.check:
+            if not out_path.is_file() or out_path.read_text(encoding="utf-8") != expected_post_html:
+                drifts.append(f"apps/hub/blog/{out_path.name} is out of date")
+        else:
+            out_path.write_text(expected_post_html, encoding="utf-8")
+            print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
 
+    # Detect or remove stale generated post HTML files
+    existing_htmls = {p.name: p for p in sorted(OUT_DIR.glob("*.html"))} if OUT_DIR.is_dir() else {}
+    for stale_html in sorted(set(existing_htmls) - expected_html_names):
+        if args.check:
+            drifts.append(f"stale HTML in hub: apps/hub/blog/{stale_html}")
+        else:
+            existing_htmls[stale_html].unlink()
+            print(f"removed stale blog/{stale_html}")
+
+    # Render & write or verify RSS feeds
     rss_xml = render_rss(posts)
-    HUB_FEED_PATH.write_text(rss_xml, encoding="utf-8")
-    print(f"wrote {HUB_FEED_PATH.relative_to(ROOT)}")
-    if PUBLIC_FEED_PATH.parent.is_dir():
-        PUBLIC_FEED_PATH.write_text(rss_xml, encoding="utf-8")
-        print(f"wrote {PUBLIC_FEED_PATH.relative_to(REPO_ROOT)}")
+    for feed_path, rel_label in (
+        (HUB_FEED_PATH, "apps/hub/feed.xml"),
+        (PUBLIC_FEED_PATH, "public/feed.xml"),
+    ):
+        if args.check:
+            if not feed_path.is_file() or feed_path.read_text(encoding="utf-8") != rss_xml:
+                drifts.append(f"{rel_label} is out of date")
+        elif feed_path.parent.is_dir():
+            feed_path.write_text(rss_xml, encoding="utf-8")
+            print(f"wrote {rel_label}")
 
-    print(f"\n{len(posts)} post(s) built + RSS feed generated.")
+    if args.check:
+        if drifts:
+            print("Blog build check FAILED — drift detected:")
+            for d in drifts:
+                print(f"  - {d}")
+            raise SystemExit(1)
+        print(f"Blog build check PASSED: {len(posts)} post(s), synced assets, and RSS feeds match canonical source.")
+        return
+
+    print(f"\n{len(posts)} post(s) built deterministically + synced + RSS feeds generated.")
 
 
 if __name__ == "__main__":

@@ -458,16 +458,53 @@ MD;
     assertTrue(str_contains($html, '<hr>'), 'Renders horizontal rule');
 });
 
-it('BlogService contains all 15 posts with self-hosted images and zero Substack remnants', function () {
+it('BlogService matches canonical source posts with self-hosted images and zero Substack remnants', function () {
+    $root = dirname(__DIR__);
+    $canonicalDir = $root . '/content/blog';
+    $hubPostsDir = $root . '/apps/hub/blog/posts';
+    $canonicalFiles = glob($canonicalDir . '/*.md') ?: [];
+    sort($canonicalFiles);
+    assertTrue(count($canonicalFiles) >= 1, 'Expected at least 1 canonical markdown post');
+
+    // Derive expected slugs and files dynamically from canonical source (no hardcoded counts)
+    $expectedSlugs = [];
+    $expectedFiles = [];
+    foreach ($canonicalFiles as $file) {
+        $parsed = MarkdownParser::parse((string)file_get_contents($file));
+        $slug = $parsed['meta']['slug'] ?? pathinfo($file, PATHINFO_FILENAME);
+        $expectedSlugs[] = $slug;
+        $expectedFiles[basename($file)] = $file;
+    }
+    assertEquals(count($expectedSlugs), count(array_unique($expectedSlugs)), 'Canonical slugs must be unique');
+
+    // Verify hub markdown mirror matches canonical source byte-for-byte with no stale files
+    $hubFiles = glob($hubPostsDir . '/*.md') ?: [];
+    $hubMap = [];
+    foreach ($hubFiles as $hf) {
+        $hubMap[basename($hf)] = $hf;
+    }
+    assertEquals(array_keys($expectedFiles), array_keys($hubMap), 'Hub markdown mirror filenames must match content/blog/');
+    foreach ($expectedFiles as $name => $canonPath) {
+        assertEquals(
+            file_get_contents($canonPath),
+            file_get_contents($hubMap[$name]),
+            "Hub mirror out of sync for {$name}"
+        );
+    }
+
     $posts = BlogService::getAllPosts();
-    assertEquals(15, count($posts), 'Expected welcome + 14 migrated Substack posts');
+    $actualSlugs = array_column($posts, 'slug');
+    $sortedExpected = $expectedSlugs;
+    $sortedActual = $actualSlugs;
+    sort($sortedExpected);
+    sort($sortedActual);
+    assertEquals($sortedExpected, $sortedActual, 'BlogService slugs must match canonical source slugs');
 
     // Verify newest-first ordering
     for ($i = 0; $i < count($posts) - 1; $i++) {
         assertTrue($posts[$i]['date'] >= $posts[$i + 1]['date'], 'Posts must be sorted newest-first');
     }
 
-    $root = dirname(__DIR__);
     assertTrue(!is_dir($root . '/public/blog'), 'public/blog/ directory must NOT exist (Apache .htaccess collision)');
 
     foreach ($posts as $p) {
@@ -475,6 +512,7 @@ it('BlogService contains all 15 posts with self-hosted images and zero Substack 
         assertTrue(!empty($p['date']), "Post {$p['slug']} must have date");
         assertTrue(!empty($p['excerpt']), "Post {$p['slug']} must have excerpt");
         assertTrue(!empty($p['body_html']), "Post {$p['slug']} must have body_html");
+        assertTrue(is_file($root . '/apps/hub/blog/' . $p['slug'] . '.html'), "Missing generated hub HTML for {$p['slug']}");
 
         // Zero Substack CDN hotlinks, CTA buttons, or leftover parser tokens
         $html = $p['body_html'];
@@ -495,45 +533,88 @@ it('BlogService contains all 15 posts with self-hosted images and zero Substack 
     }
 });
 
-it('RSS feeds exist and contain 15 valid items pointing to ericgitonga.com/blog', function () {
+it('RSS feeds are byte-identical and contain the exact canonical post URLs', function () {
     $root = dirname(__DIR__);
-    foreach ([$root . '/public/feed.xml', $root . '/apps/hub/feed.xml'] as $feedPath) {
-        assertTrue(is_file($feedPath), "Missing RSS feed: {$feedPath}");
+    $expectedLinks = array_map(
+        static fn($p) => 'https://ericgitonga.com/blog/' . $p['slug'],
+        BlogService::getAllPosts()
+    );
+    sort($expectedLinks);
+
+    $pubFeed = $root . '/public/feed.xml';
+    $hubFeed = $root . '/apps/hub/feed.xml';
+    assertTrue(is_file($pubFeed), "Missing RSS feed: {$pubFeed}");
+    assertTrue(is_file($hubFeed), "Missing RSS feed: {$hubFeed}");
+    assertEquals(file_get_contents($pubFeed), file_get_contents($hubFeed), 'public/feed.xml and apps/hub/feed.xml must match byte-for-byte');
+
+    foreach ([$pubFeed, $hubFeed] as $feedPath) {
         $xml = simplexml_load_file($feedPath);
         assertTrue($xml !== false, "Invalid XML in {$feedPath}");
-        $items = $xml->channel->item;
-        assertEquals(15, count($items), "Expected 15 RSS items in {$feedPath}");
-        $firstLink = (string)$items[0]->link;
-        assertTrue(str_starts_with($firstLink, 'https://ericgitonga.com/blog/'), "Unexpected RSS link: {$firstLink}");
+        $links = [];
+        foreach ($xml->channel->item as $item) {
+            $links[] = (string)$item->link;
+        }
+        sort($links);
+        assertEquals($expectedLinks, $links, "RSS links in {$feedPath} must match canonical posts");
     }
 });
 
 it('BlogService::getAdjacentPosts and post view render 3-column bottom navigation', function () {
-    // Newest post: no Next, Previous = prompting-like-a-boss
-    $newest = BlogService::getAdjacentPosts('welcome');
+    $posts = BlogService::getAllPosts();
+    assertTrue(count($posts) >= 3, 'Need at least 3 posts to verify adjacent navigation');
+
+    $newestSlug = $posts[0]['slug'];
+    $secondSlug = $posts[1]['slug'];
+    $midSlug = $posts[intdiv(count($posts), 2)]['slug'];
+    $oldestSlug = $posts[count($posts) - 1]['slug'];
+
+    // Newest post: no Next, Previous = second newest
+    $newest = BlogService::getAdjacentPosts($newestSlug);
     assertEquals(null, $newest['next'], 'Newest post must have no Next');
     assertTrue($newest['prev'] !== null, 'Newest post must have a Previous');
-    assertEquals('prompting-like-a-boss', $newest['prev']['slug']);
+    assertEquals($secondSlug, $newest['prev']['slug']);
 
     // Middle post: both Previous (older) and Next (newer)
-    $mid = BlogService::getAdjacentPosts('fantasy-sci-fi-census');
+    $mid = BlogService::getAdjacentPosts($midSlug);
     assertTrue($mid['prev'] !== null, 'Middle post must have a Previous');
     assertTrue($mid['next'] !== null, 'Middle post must have a Next');
     assertTrue($mid['prev']['date'] <= $mid['next']['date'], 'Previous must be older than Next');
 
     // Oldest post: no Previous, Next exists
-    $oldest = BlogService::getAdjacentPosts('rediscovering-the-joy-of-linux');
+    $oldest = BlogService::getAdjacentPosts($oldestSlug);
     assertEquals(null, $oldest['prev'], 'Oldest post must have no Previous');
     assertTrue($oldest['next'] !== null, 'Oldest post must have a Next');
 
     // Rendered middle post view includes all three nav controls
     $ctrl = new \EricGitonga\Controllers\BlogController();
     ob_start();
-    $ctrl->post(['slug' => 'fantasy-sci-fi-census']);
+    $ctrl->post(['slug' => $midSlug]);
     $rendered = ob_get_clean();
     assertTrue(str_contains($rendered, '← Previous'), 'Renders ← Previous');
     assertTrue(str_contains($rendered, '↑ Back to Blog'), 'Renders ↑ Back to Blog');
     assertTrue(str_contains($rendered, 'Next →'), 'Renders Next →');
+});
+
+it('Shared release version is synchronized across root VERSION, CHANGELOG.md, and apps/dudus manifests', function () {
+    $root = dirname(__DIR__);
+    $rootVersion = trim((string)file_get_contents($root . '/VERSION'));
+    assertTrue($rootVersion !== '', 'Root VERSION must be non-empty');
+
+    $changelog = (string)file_get_contents($root . '/CHANGELOG.md');
+    assertTrue(
+        (bool)preg_match('/^## \[' . preg_quote($rootVersion, '/') . '\]/m', $changelog),
+        "CHANGELOG.md must contain heading for v{$rootVersion}"
+    );
+
+    $dudusVersion = trim((string)file_get_contents($root . '/apps/dudus/VERSION'));
+    assertEquals($rootVersion, $dudusVersion, 'apps/dudus/VERSION must match root VERSION');
+
+    $dudusPkg = json_decode((string)file_get_contents($root . '/apps/dudus/package.json'), true);
+    assertEquals($rootVersion, $dudusPkg['version'] ?? null, 'apps/dudus/package.json version must match root VERSION');
+
+    $dudusLock = json_decode((string)file_get_contents($root . '/apps/dudus/package-lock.json'), true);
+    assertEquals($rootVersion, $dudusLock['version'] ?? null, 'apps/dudus/package-lock.json root version must match root VERSION');
+    assertEquals($rootVersion, $dudusLock['packages']['']['version'] ?? null, 'apps/dudus/package-lock.json packages[""] version must match root VERSION');
 });
 
 it('Database schema initializes orders table and stores order atomically', function () {

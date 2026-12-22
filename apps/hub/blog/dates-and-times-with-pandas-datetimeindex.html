@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">24 Jun 2021</p>
   <h1>Dates and Times with pandas.DatetimeIndex</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-01.jpg" /></p>
-<p><em>Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-01.jpg" /><figcaption><em>Photograph by Eric Gitonga</em></figcaption></figure>
 <h2>Introduction</h2>
 <p>When working with data, one task that we might have to deal with often is manipulation of dates and times. The format provided in the dataset may not always be one which we can easily use in the various tasks required. Transforming from that format into one that can be easily used is something that forms a core part of the preparatory work needed to be performed on a dataset.</p>
 <p>In this article, we shall explore the use of the Pandas function <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DatetimeIndex.html">DatetimeIndex</a> in transforming date data into a format we can use for further exploration.</p>
@@ -318,75 +327,75 @@ df.dropna(inplace=True)
 df.reset_index(drop=True,inplace=True)
 df = df[[&quot;funded_amount&quot;, &quot;funded_time&quot;]]
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-02.png" /></figure>
 <h3>Conversion to <code>datetime</code> Object</h3>
 <p>Say you want to parse the funded_time column and get the different portions of the date (second, minute, hour, day, month, year). You could use regular text processing to do this (similar to the methods described in <a href="https://medium.com/analytics-vidhya/parsing-a-text-column-with-python-bf8fde6a771a">this article</a>). Or you could use the Pandas <code>DatetimeIndex</code> function, which is what we shall use in this article.</p>
 <p>If you explore the data types of the two columns, you will find that the funded_time column has the <code>object</code> data type.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-03.png" /></figure>
 <p>First we need to convert the values in that column into a <code>datetime</code> object. For that we use the <code>pandas.to_datetime()</code> method.</p>
 <pre><code class="language-python">df[&quot;funded_time&quot;] = pd.to_datetime(df[&quot;funded_time&quot;])
 </code></pre>
 <p>When you now check the data types after performing this operation, you will see that the funded_time column is now of type <code>datetime64[ns, UTC]</code>. The number 64 indicates that the data is stored as a 64-bit integer. The ns indicates that this data is stored in units of nanoseconds. UTC indicates that this time is stored as Coordinated Universal Time (more on UTC can be found at the <a href="https://www.bipm.org/en/time-metrology">Bureau International des Poids et Mesures</a>).</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-04.png" /></figure>
 <p>We can now proceed to process this column using the <code>DatetimeIndex</code>.</p>
 <h2>DatetimeIndex Methods and Attributes</h2>
 <p>Before processing all the rows, let us first pick out one instance of a timestamp and use that to walk through the various methods (denoted by parenthesis <code>()</code> after the name) and attributes.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-05.png" /></figure>
 <h3>Date</h3>
 <p><code>date()</code> returns just the date portion of the time stamp.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-06.png" /></figure>
 <h3>Year</h3>
 <p><code>year</code> returns the year.</p>
 <p><code>is_year_start</code> tests to see if it is the first day of the year.</p>
 <p><code>is_year_end</code> tests to see if it is the last day of the year.</p>
 <p><code>is_leap_year</code> tests to see if it is a leap year.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-07.png" /></figure>
 <h3>Quarter</h3>
 <p><code>quarter</code> returns the quarter number of the year.</p>
 <p><code>is_quarter_start</code> tests to see if it is the first day of the quarter.</p>
 <p><code>is_quarter_end</code> tests to see if it is the last day of the quarter.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-08.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-08.png" /></figure>
 <h3>Month</h3>
 <p><code>month</code> returns the month number.</p>
 <p><code>month_name()</code> returns the name of the month.</p>
 <p><code>is_month_start</code> tests to see if it is the first day of the month.</p>
 <p><code>is_month_end</code> tests to see if it is the last day of the month.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-09.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-09.png" /></figure>
 <h3>Day</h3>
 <p><code>day</code> returns the date in the month.</p>
 <p><code>day_name()</code> returns the name of the day.</p>
 <p><code>dayofweek</code> returns the ordinal position of the day in a week. Monday is considered the first, with an ordinal position of 0.</p>
 <p><code>dayofyear</code> returns the number of the day in the year.</p>
 <p><code>daysinmonth</code> returns the number of days in that month.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-10.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-10.png" /></figure>
 <h3>Time</h3>
 <p><code>time()</code> returns just the time portion of the time stamp.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-11.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-11.png" /></figure>
 <h3>Hour</h3>
 <p><code>hour</code> returns the hour of the day.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-12.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-12.png" /></figure>
 <h3>Minute</h3>
 <p><code>minute</code> returns the minute of the hour.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-13.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-13.png" /></figure>
 <h3>Second and Sub-Seconds</h3>
 <p><code>second</code> returns the second of the minute.</p>
 <p><code>microsecond</code> returns microseconds.</p>
 <p><code>nanosecond</code> returns nanoseconds.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-14.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-14.png" /></figure>
 <h3>Normalize</h3>
 <p><code>normalize()</code> this converts all times to midnight. It is useful in cases where the time does not matter, and all you are interested in is the date.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-15.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-15.png" /></figure>
 <h3>Timezones</h3>
 <p><code>tz</code> returns the timezone of the timestamp.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-16.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-16.png" /></figure>
 <p><code>tz_convert()</code> converts the timestamp into one of the specified timezone. Provide the new timezone as Continent/City</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-17.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-17.png" /></figure>
 <h2>Practical Example</h2>
 <p>Now that we have seen some of the attributes and methods of <code>DatetimeIndex</code>, let us use some of them in exploring our data. In this part, we shall answer a series of questions.</p>
 <p>But before we get to the questions, we need to first set the index of our dataframe to the funded_time column. This will make it easier to get the required date or time component.</p>
 <pre><code class="language-python">df.set_index(&quot;funded_time&quot;,inplace=True)
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-18.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-18.png" /></figure>
 <p>Without doing this, we would have to use a for loop or function to make the required change in an entire column as shown in the code snippet below:</p>
 <pre><code class="language-python">df[&quot;year&quot;] = df[&quot;funded_time&quot;].apply(lambda x: x.year)
 </code></pre>
@@ -405,9 +414,9 @@ df = df[[&quot;funded_amount&quot;, &quot;funded_time&quot;]]
 year_aggregates = df.groupby(&quot;year&quot;)[&quot;funded_amount&quot;].sum().sort_values(ascending=False).reset_index()
 year_aggregates
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-19.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-19.png" /></figure>
 <p>The resulting dataframe shows 2016 as having the highest funded amount. This is also visually evident from the <a href="https://seaborn.pydata.org/">Seaborn</a> bar plot.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-20.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-20.png" /></figure>
 <h3>Question 2: In each year, which month recorded the highest funded amount?</h3>
 <ul>
 <li>Create a new column that has the month.</li>
@@ -425,7 +434,7 @@ for year in list(df[&quot;year&quot;].unique()):
 df_high_month = pd.concat(high_month_list).reset_index()
 df_high_month
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-21.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-21.png" /></figure>
 <p>We see that in each year other than 2017, December was the month that recorded the highest funded amount.</p>
 <h3>Question 3: Is there a specific day in each month that recorded the highest funded amount?</h3>
 <ul>
@@ -452,9 +461,9 @@ for year in list (df_high_day[&quot;year&quot;].unique()):
 df_high_day = pd.concat(sorted_df_high_day).reset_index(drop=True).drop(&quot;month_number&quot;,&quot;columns&quot;)
 df_high_day
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-22.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-22.png" /></figure>
 <p>Let’s use <a href="https://plotly.com/python/plotly-express/">Plotly Express</a> to visualize this data.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-23.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-23.png" /></figure>
 <p>We can see from the plot the days in each year that saw the highest funded amount.</p>
 <h3>Question 4: For each month, what was the daily average funded amount?</h3>
 <ul>
@@ -474,18 +483,18 @@ df_average = pd.concat(sorted_df_average).reset_index(drop=True).\
  drop([&quot;month_number&quot;,&quot;days_in_month&quot;,&quot;funded_amount&quot;],&quot;columns&quot;)
 df_average
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-24.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-24.png" /></figure>
 <h4><strong>An aside:</strong></h4>
 <p>While going over the article before publishing, it occurred to me that I had not really checked to see if the <code>daysinmonth</code> attribute would report the correct number of days for February for leap years and regular years. At first I thought I would have to use the <code>is_leap_year</code> test in this portion of the exercise, but on further research I found that this has been well taken care of by <code>DatetimeIndex</code>.</p>
 <p>To test this, I generated two dates in February, one on a leap year, one on a regular year, and checked the number of days in the month for both years. The expected results were produced by the code.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-25.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-25.png" /></figure>
 <p>Like for the daily highest, let us visualize the monthly averages using a Plotly bar chart.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-26.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-26.png" /></figure>
 <p>Going through these four examples should provide enough guidance on how to proceed. There’s more that can be gleamed from this data, and for that I leave it to you for further exploration.</p>
 <h2>Streamlit Dashboard</h2>
 <p>Finally, we can deploy a dashboard using Streamlit based on the brief exploration we have done. This will display a sample of the dataframe, plus the three plots generated in the course of this exercise.</p>
 <p>For details on how to work with Streamlit, refer to <a href="https://neptune.ai/blog/streamlit-guide-machine-learning">this article</a>.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-27.gif" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-27.gif" /></figure>
 <h3>Conclusion</h3>
 <p>In this article, we explored the methods and attributes of the Pandas function, <code>DatetimeIndex</code>.</p>
 <p>We saw it’s use in extracting needed date and time information from a timestamp to aid in analysis of data.</p>

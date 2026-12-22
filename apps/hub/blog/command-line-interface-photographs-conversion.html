@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,15 +311,14 @@
   <p class="post-meta">28 Jun 2018</p>
   <h1>Command Line Interface Photographs Conversion</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="GUI or CLI? by Eric Gitonga" src="/assets/blog/command-line-interface-photographs-conversion/img-01.jpg" /></p>
-<p><em>GUI or CLI? by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="GUI or CLI? by Eric Gitonga" src="/assets/blog/command-line-interface-photographs-conversion/img-01.jpg" /><figcaption><em>GUI or CLI? by Eric Gitonga</em></figcaption></figure>
 <p>There is something magical about working on the command line. Sure, many find it super esoteric and arcane, but I love it. The world of Windows had really spoiled me big time, getting me used to the GUI for everything. Sure, there’s the command prompt, and for those that want more power, the aptly named PowerShell, but that still did not move me. After switching to Linux, I am reacquainting myself with the command-line interface (CLI), and I find my love for it growing more and more.</p>
 <p>In my regular photography duties, I realized I needed to generate thumbnails of images for a certain project. I am still exploring the ins and outs of digiKam, RawTherapee, and GIMP, but something in me kept telling me that for this particular task, a CLI tool was better suited. So off I went searching. I had heard of and used ImageMagick before, but initial searching led me to GraphicsMagick, which I decided to try out.</p>
 <p>After installing it, I ran GraphicsMagick as shown below to see what options it had.</p>
 <pre><code class="language-bash">sudo apt install graphicsmagick
 gm help
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-02.png" /></figure>
 <p>Among the options, the one that was of interest to me was the <code>convert</code> option. On searching for help about it from the man page, I found an example that fit my needs. The full command I needed was</p>
 <pre><code class="language-bash">gm convert -size 85x85 &quot;infile.jpg&quot; -resize 85x85 +profile &quot;*&quot; &quot;outfile.jpg&quot;
 </code></pre>
@@ -325,9 +334,9 @@ done
 </code></pre>
 <p>to make it executable.</p>
 <p>I ran the command <code>./gmthumbs</code> in a test directory I had set up with a number of images.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-03.png" /></figure>
 <p>I didn’t get the results I expected, since the command overwrote the file (<code>0filename.jpg</code>) each time it ran, thus only the last file’s conversion would be saved.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-04.png" /></figure>
 <p>I played around with the output variable name, having just the pound sign in the output file name, adding the dollar sign to it, then, eventually, removing the pound sign but keeping the dollar sign. That last option, listed below, gave me the results I needed.</p>
 <pre><code>for i in *.jpg;
  do filename=${i%.*}
@@ -335,7 +344,7 @@ done
 done
 </code></pre>
 <p>My only problem now was the original files getting overwritten by the converted files. The screenshot below shows the new file sizes.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-05.png" /></figure>
 <p>What I needed the code to do was write the files to a new directory. I added the command to make an output directory and modified the output filename variable to have it moved to that new output folder as shown in the listing below</p>
 <pre><code>mkdir output;
 
@@ -345,9 +354,9 @@ for i in *.jpg;
 done
 </code></pre>
 <p>On running the command and then asking for a listing of files, I found that the original files were still intact, and a new directory <code>output</code> had been created.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-06.png" /></figure>
 <p>Going into that directory, I found the converted files in place.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/command-line-interface-photographs-conversion/img-07.png" /></figure>
 <p>Success! Now I can create thumbnails of images in any folder quickly and easily using this nifty script.</p>
 <p>Before I close, I want to point out <code>feh</code>, which is a command-line utility that I used to view the images. Running it as is without any options loads the images in a folder to a window that you can scroll through. Very handy for when I want to just view images I am working in from the command line without having to load a bulky GUI!</p>
 <p>Now off to explore what other magical CLI tools I can incorporate into my workflow.</p>

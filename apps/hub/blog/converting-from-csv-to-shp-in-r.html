@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">03 Aug 2022</p>
   <h1>Converting From CSV to SHP in R.</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="From larva to adult. Photographs by Eric Gitonga" src="/assets/blog/converting-from-csv-to-shp-in-r/img-01.jpg" /></p>
-<p><em>From larva to adult. Photographs by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="From larva to adult. Photographs by Eric Gitonga" src="/assets/blog/converting-from-csv-to-shp-in-r/img-01.jpg" /><figcaption><em>From larva to adult. Photographs by Eric Gitonga</em></figcaption></figure>
 <p>As I was going through a tutorial on doing geospatial data analysis in R, I came across a situation where I had collected my own data, and I needed to convert the CSV file into a SHP file. In this brief post, I share the solution I found.</p>
 <p>First install the needed libraries if they are not yet on your system.</p>
 <h6><code>install.packages(c("tidyverse", "sf"))</code></h6>
@@ -313,7 +322,7 @@
 <h6><code>geodata &lt;- read_csv("data/geodata.csv")</code></h6>
 <p>Next, examine it to see what it looks like.</p>
 <h6><code>geodata</code></h6>
-<p><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-02.png" /></figure>
 <p>To convert the dataframe, use the <a href="https://cran.r-project.org/web/packages/sf/vignettes/sf1.html">Simple Features</a> library</p>
 <h6><code>geodata_sf &lt;- st_as_sf(geodata, coords = c("longitude", "latitude"), crs = 4326)</code></h6>
 <p>The arguments used are:</p>
@@ -324,14 +333,14 @@
 </ul>
 <p>Examine the data to see what it now looks like.</p>
 <h6><code>geodata_sf</code></h6>
-<p><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-03.png" /></figure>
 <p>The two columns <code>latitude</code> and <code>longitude</code> have been combined into a single <code>geometry</code> column that has points.</p>
 <p>Finally, write this spatial dataframe to an R data object file.</p>
 <h6><code>write_rds(geodata_sf, "data/geodata.rds")</code></h6>
 <p>In future, we can now just read in this file as needed.</p>
 <h6><code>new_geodata &lt;- read_rds("data/geodata.rds")</code></h6>
 <h6><code>new_geodata</code></h6>
-<p><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/converting-from-csv-to-shp-in-r/img-04.png" /></figure>
 <p>And that&rsquo;s how you convert a CSV file into a SHP file in R.</p>
 <p>The code and data file are in my <a href="https://github.com/ericgitonga/code-snippets/tree/main/r">Code Snippets repo</a>.</p>
   </div>

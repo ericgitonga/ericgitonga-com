@@ -13,6 +13,7 @@ change to any component bumps this same number, by design (see README's "Version
 - **Welcome Post (`content/blog/welcome.md`) (#72)**:
   - Rewrote the welcome post around Eric's Nairobi bio, expanding on his art and photography, and framing the blog as where all of that work meets in writing.
   - Rebuilt and synced `apps/hub/blog/posts/welcome.md`, `apps/hub/blog/welcome.html`, `apps/hub/blog.html`, `apps/hub/feed.xml`, and `public/feed.xml`.
+  - Added the spittlebug hero image (`public/assets/blog/welcome/img-01.jpg`) and paired all blog image captions into centred, italicised `<figcaption>` elements across both PHP rendering (`src/Services/MarkdownParser.php`, `src/Views/blog/post.php`) and static hub output (`apps/hub/scripts/build_blog.py`).
 
 ## [0.10.2] - 2026-12-23
 

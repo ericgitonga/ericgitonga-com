@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">19 May 2021</p>
   <h1>Parsing a Text Column with Python</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/parsing-a-text-column-with-python/img-01.jpg" /></p>
-<p><em>Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/parsing-a-text-column-with-python/img-01.jpg" /><figcaption><em>Photograph by Eric Gitonga</em></figcaption></figure>
 <p>I recently had a project where I scraped salary data from Glassdoor. Some data cleaning was needed on the scraped data to prepare it for use in further analysis. One of the tasks involved having to parse the data in a column indicating location of company. This write-up is a walk-through of what I did.</p>
 <p>The code below is what I ran initially to get new columns of city and state.</p>
 <pre><code class="language-python">df['City'] = df['Location'].apply(lambda x: x.split(', ')[0])
@@ -326,19 +335,19 @@ for i in range(len(place)):
  stateless.append(place[i][0])
 </code></pre>
 <p>Results show that indeed some entries only had the one item in them.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-02.png" /></figure>
 <p>Some of these are actually state names. Looking at the numbers majority were entered as United States and Remote. The states each had just 1 entry (for a total of 6).</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-03.png" /></figure>
 <p>I also got to learn some geography. I had seen some country names and wondered if I had done something wrong during the scraping. Turns out, these are all bona fide cities in the US. There is also a city called Location!</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-04.png" /></figure>
 <p>On checking the list of unique states, the output showed that some cities showed up on there.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-05.png" /></figure>
 <p>Looking at one of those locations, it showed that there was an additional location besides city and state.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-06.png" /></figure>
 <p>To resolve this, I indexed the state a different way.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-07.png" /></figure>
 <p>The city still showed up wrong, so I need to fix that as well.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-08.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-08.png" /></figure>
 <p>I used the code below to get the city column properly filled.</p>
 <pre><code class="language-python">for i in df.index:
  if len(df.loc[i, 'Location'].split(', ')) == 3:
@@ -349,7 +358,7 @@ for i in range(len(place)):
  df.loc[i, 'City'] = np.nan
 </code></pre>
 <p>This fixed the problem…</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-09.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-09.png" /></figure>
 <p>Once the city column was sorted, I went back to deal with the 38 entries that had just 1 item in location. To start, I decided to just do away with the 17 entries with United States, since they comprise less than 1% of the total data. Two of them in the job description showed up as remote positions, but for now I decided to remove even those. In future I will work on ascertaining remote positions based on other fields (such as job description). But for now, I relied only on the location column.</p>
 <pre><code class="language-python">df = df[df['City'] != 'United States']
 </code></pre>
@@ -357,7 +366,7 @@ for i in range(len(place)):
 <pre><code class="language-python">df.loc[df['City'] == 'Remote', 'State'] = 'Remote'
 </code></pre>
 <p>This leaves us with the 6 entries that have only state names in the location column. For these, I just wrote code to extract the state abbreviation, referencing a dataframe of state names whose columns are full state name and abbreviated state name.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-10.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-10.png" /></figure>
 <p>First I changed the city name to unknown…</p>
 <pre><code class="language-python">df.loc[df['State'].isnull(), 'City'] = 'Unknown'
 </code></pre>
@@ -372,9 +381,9 @@ for i in range(len(place)):
  state_abbrev = list(states[states['State] == state_full]['Abbreviation'])[0]
  df.loc[i, 'State'] = state_abbrev
 </code></pre>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-11.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-11.png" /></figure>
 <p>Here is a sample of the output from the exercise.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-12.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/parsing-a-text-column-with-python/img-12.png" /></figure>
 <p>This has been a wonderful experience. Here are some of my takeaways from doing this work:</p>
 <h3>Lessons Learnt:</h3>
 <ol>

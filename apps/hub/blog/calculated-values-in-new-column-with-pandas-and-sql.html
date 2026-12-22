@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,12 +311,11 @@
   <p class="post-meta">14 Oct 2019</p>
   <h1>Calculated Values in New Column with Pandas and SQL</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-01.jpg" /></p>
-<p><em>Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-01.jpg" /><figcaption><em>Photograph by Eric Gitonga</em></figcaption></figure>
 <p>A question was posed to me on how to read in data from a text file into pandas and then generate a new column out of the existing data. After that, the next question was how to perform the same operation using SQL.</p>
 <h2>Pandas</h2>
 <p>Import the pandas library.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-02.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-02.png" /></figure>
 <p>Then read in the data from the text file. To do so, use the <code>DataFrame.read_clipboard()</code> command. First, open the text file, select all and copy (<strong><code>ctrl-a</code>, <code>ctrl-c</code></strong>).</p>
 <pre><code class="language-text">ID      Speed       Time
 C0132       94.32       3.51
@@ -321,15 +330,15 @@ C0296       50.01       0.21
 C7046       112.85      2.06
 </code></pre>
 <p>Then run the command as shown below.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-03.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-03.png" /></figure>
 <p>Write the resulting DataFrame to a csv file…</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-04.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-04.png" /></figure>
 <p>…so that in future we can just read it in directly as needed without having to use the clipboard using the command <code>pd.read_csv(“movement.csv”)</code></p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-05.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-05.png" /></figure>
 <p>To calculate distance, use the required columns plugged into the formula for it (<code>distance = speed * time</code>). Generate a new Distance column which is populated with the result of this calculation.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-06.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-06.png" /></figure>
 <p>This can then be written to an Excel file.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-07.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-07.png" /></figure>
 <h2>SQL</h2>
 <p>For this portion, use the site SQLFiddle (<a href="http://sqlfiddle.com/#!17/">http://sqlfiddle.com/</a>). This example is done using PostgreSQL9.6, so make sure to select that as your database.</p>
 <p>Copy the following text into the left portion of the window then click on the Build Schema button to execute the code.</p>
@@ -356,7 +365,7 @@ INSERT INTO movement VALUES ('C7046', 112.85, 2.06);
 FROM   movement
 </code></pre>
 <p>This will generate a table that has the speed and time columns as well as the calculated distance column.</p>
-<p><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-08.png" /></p>
+<figure class="post-figure"><img loading="lazy" alt="" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-08.png" /></figure>
 <p>And that is how to create a new column with calculated values in pandas and SQL.</p>
   </div>
   <nav class="post-nav" aria-label="Post navigation">

@@ -271,6 +271,7 @@ POST_CSS = """
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -278,6 +279,15 @@ POST_CSS = """
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -465,6 +475,17 @@ def render_index(posts: list[dict]) -> str:
 def render_post(post: dict, prev_post: dict | None = None, next_post: dict | None = None) -> str:
     safe_title = html.escape(post["title"])
     body_html = re.sub(r"<img (?![^>]*loading=)", '<img loading="lazy" ', post["body_html"])
+    body_html = re.sub(
+        r"<p>(<img [^>]+>)</p>\s*<p><em>(.*?)</em>\*?</p>",
+        r'<figure class="post-figure">\1<figcaption><em>\2</em></figcaption></figure>',
+        body_html,
+        flags=re.DOTALL,
+    )
+    body_html = re.sub(
+        r"<p>(<img [^>]+>)</p>",
+        r'<figure class="post-figure">\1</figure>',
+        body_html,
+    )
     if prev_post is not None:
         prev_html = (
             f'    <a class="post-nav-link post-nav-prev" href="/blog/{prev_post["slug"]}">\n'

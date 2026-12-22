@@ -456,6 +456,28 @@ MD;
     assertTrue(str_contains($html, '<ol><li>First item</li><li>Second item</li></ol>'), 'Renders ordered list');
     assertTrue(str_contains($html, '<blockquote><p>Line one<br>Line two</p></blockquote>'), 'Groups consecutive blockquote lines');
     assertTrue(str_contains($html, '<hr>'), 'Renders horizontal rule');
+
+    // Standalone image + italic caption pairs into semantic <figure><figcaption>
+    $capMd = "![Spittlebug](/assets/blog/welcome/img-01.jpg)\n\n*Adult spittlebug howdy! by Eric Gitonga*";
+    $capHtml = MarkdownParser::renderHtml($capMd);
+    assertTrue(
+        str_contains($capHtml, '<figure class="post-figure"><img src="/assets/blog/welcome/img-01.jpg" alt="Spittlebug" loading="lazy"><figcaption><em>Adult spittlebug howdy! by Eric Gitonga</em></figcaption></figure>'),
+        'Pairs standalone italic line into centered figcaption'
+    );
+
+    // Bold paragraph after image must NOT become a figcaption
+    $boldMd = "![Chart](/assets/blog/sample/chart.png)\n\n**Point of note:** bold text";
+    $boldHtml = MarkdownParser::renderHtml($boldMd);
+    assertTrue(!str_contains($boldHtml, '<figcaption>'), 'Does not treat bold paragraph as figcaption');
+    assertTrue(str_contains($boldHtml, '<strong>Point of note:</strong> bold text'), 'Renders bold paragraph separately');
+
+    // Rendered welcome post includes italic figcaption and centered CSS
+    $ctrl = new \EricGitonga\Controllers\BlogController();
+    ob_start();
+    $ctrl->post(['slug' => 'welcome']);
+    $welcomeHtml = ob_get_clean();
+    assertTrue(str_contains($welcomeHtml, '<figcaption><em>Adult spittlebug howdy! by Eric Gitonga</em></figcaption>'), 'Welcome post renders italic figcaption');
+    assertTrue(str_contains($welcomeHtml, 'text-align: center;'), 'Blog post CSS centers figcaption');
 });
 
 it('BlogService matches canonical source posts with self-hosted images and zero Substack remnants', function () {

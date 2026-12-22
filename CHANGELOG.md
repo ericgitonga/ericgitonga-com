@@ -21,6 +21,7 @@ change to any component bumps this same number, by design (see README's "Version
   - Styled headings, lists, links, blockquotes, rules, code blocks, and responsive images to match the site's design tokens.
 - **Static Hub Builder Sync (`apps/hub/scripts/build_blog.py`) (#36)**:
   - Synced the generated hub blog pages to the current 5-plate topbar (`ERIC GITONGA` | `Dudus Drops Daguerreotypes Daubs Diffs` | `Bio Blog Shop Contact`), added HTML attribute escaping, lazy-loading images, and RSS 2.0 feed generation.
+  - Added 3-column chronological post navigation (`← Previous` | `↑ Back to Blog` | `Next →`) at the bottom of every post in both PHP (`BlogService::getAdjacentPosts()`, `BlogController::post()`, `src/Views/blog/post.php`) and static hub (`apps/hub/scripts/build_blog.py`).
 - **Automated Blog Tests (`tests/run_unit_tests.php`) (#36)**:
   - Added unit tests covering protected code blocks, images, lists, blockquotes, horizontal rules, XSS stripping, all 15 posts, local image integrity on both stacks, zero Substack CDN/CTA remnants, and valid RSS feeds.
 

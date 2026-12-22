@@ -227,17 +227,56 @@
     border-left:3px solid var(--accent-dim);
     color:var(--ink-muted);
   }
-  .back-to-blog{
-    display:inline-block;
-    margin-top:2.5rem;
+  .post-nav{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:start;
+    gap:1rem;
+    margin-top:3rem;
+    padding-top:1.5rem;
+    border-top:1px solid var(--line);
+  }
+  .post-nav-link{
+    display:flex;
+    flex-direction:column;
+    gap:.25rem;
+    min-width:0;
+    border-bottom:none !important;
+  }
+  .post-nav-prev{justify-self:start; text-align:left;}
+  .post-nav-blog{justify-self:center; text-align:center;}
+  .post-nav-next{justify-self:end; text-align:right;}
+  .post-nav-label{
     font-family:var(--mono);
-    font-size:.78rem;
-    letter-spacing:.02em;
+    font-size:.76rem;
+    letter-spacing:.04em;
     color:var(--accent);
     border-bottom:1px solid var(--accent-dim);
-    padding-bottom:.2rem;
+    padding-bottom:.15rem;
+    white-space:nowrap;
+    width:fit-content;
+    transition:border-color .15s ease;
   }
-  .back-to-blog:hover, .back-to-blog:focus-visible{border-color:var(--accent);}
+  .post-nav-next .post-nav-label{align-self:flex-end;}
+  .post-nav-blog .post-nav-label{align-self:center;}
+  .post-nav-link:hover .post-nav-label,
+  .post-nav-link:focus-visible .post-nav-label{border-color:var(--accent);}
+  .post-nav-title{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    line-height:1.3;
+    color:var(--ink-muted);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  @media (max-width:520px){
+    .post-nav{gap:.6rem;}
+    .post-nav-label{font-size:.7rem;}
+    .post-nav-title{display:none;}
+  }
 
 </style>
 
@@ -317,7 +356,19 @@ done
 <p>GraphicsMagick: <a href="http://www.graphicsmagick.org/">http://www.graphicsmagick.org/</a></p>
 <p>Feh: <a href="https://feh.finalrewind.org/">https://feh.finalrewind.org/</a></p>
   </div>
-  <a class="back-to-blog" href="/blog">← Back to Blog</a>
+  <nav class="post-nav" aria-label="Post navigation">
+    <a class="post-nav-link post-nav-prev" href="/blog/the-eternal-self-constraining-pseudo-student">
+      <span class="post-nav-label">← Previous</span>
+      <span class="post-nav-title">The Eternal Self Constraining Pseudo Student</span>
+    </a>
+    <a class="post-nav-link post-nav-blog" href="/blog">
+      <span class="post-nav-label">↑ Back to Blog</span>
+    </a>
+    <a class="post-nav-link post-nav-next" href="/blog/calculated-values-in-new-column-with-pandas-and-sql">
+      <span class="post-nav-label">Next →</span>
+      <span class="post-nav-title">Calculated Values in New Column with Pandas and SQL</span>
+    </a>
+  </nav>
 </div>
 
 <footer class="foot">

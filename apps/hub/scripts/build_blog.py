@@ -302,17 +302,56 @@ POST_CSS = """
     border-left:3px solid var(--accent-dim);
     color:var(--ink-muted);
   }
-  .back-to-blog{
-    display:inline-block;
-    margin-top:2.5rem;
+  .post-nav{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:start;
+    gap:1rem;
+    margin-top:3rem;
+    padding-top:1.5rem;
+    border-top:1px solid var(--line);
+  }
+  .post-nav-link{
+    display:flex;
+    flex-direction:column;
+    gap:.25rem;
+    min-width:0;
+    border-bottom:none !important;
+  }
+  .post-nav-prev{justify-self:start; text-align:left;}
+  .post-nav-blog{justify-self:center; text-align:center;}
+  .post-nav-next{justify-self:end; text-align:right;}
+  .post-nav-label{
     font-family:var(--mono);
-    font-size:.78rem;
-    letter-spacing:.02em;
+    font-size:.76rem;
+    letter-spacing:.04em;
     color:var(--accent);
     border-bottom:1px solid var(--accent-dim);
-    padding-bottom:.2rem;
+    padding-bottom:.15rem;
+    white-space:nowrap;
+    width:fit-content;
+    transition:border-color .15s ease;
   }
-  .back-to-blog:hover, .back-to-blog:focus-visible{border-color:var(--accent);}
+  .post-nav-next .post-nav-label{align-self:flex-end;}
+  .post-nav-blog .post-nav-label{align-self:center;}
+  .post-nav-link:hover .post-nav-label,
+  .post-nav-link:focus-visible .post-nav-label{border-color:var(--accent);}
+  .post-nav-title{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    line-height:1.3;
+    color:var(--ink-muted);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  @media (max-width:520px){
+    .post-nav{gap:.6rem;}
+    .post-nav-label{font-size:.7rem;}
+    .post-nav-title{display:none;}
+  }
 """
 
 MD = markdown.Markdown(extensions=["fenced_code", "tables", "smarty"])
@@ -417,15 +456,41 @@ def render_index(posts: list[dict]) -> str:
     )
 
 
-def render_post(post: dict) -> str:
+def render_post(post: dict, prev_post: dict | None = None, next_post: dict | None = None) -> str:
     safe_title = html.escape(post["title"])
     body_html = re.sub(r"<img (?![^>]*loading=)", '<img loading="lazy" ', post["body_html"])
+    if prev_post is not None:
+        prev_html = (
+            f'    <a class="post-nav-link post-nav-prev" href="/blog/{prev_post["slug"]}">\n'
+            '      <span class="post-nav-label">← Previous</span>\n'
+            f'      <span class="post-nav-title">{html.escape(prev_post["title"])}</span>\n'
+            '    </a>'
+        )
+    else:
+        prev_html = '    <span aria-hidden="true"></span>'
+
+    if next_post is not None:
+        next_html = (
+            f'    <a class="post-nav-link post-nav-next" href="/blog/{next_post["slug"]}">\n'
+            '      <span class="post-nav-label">Next →</span>\n'
+            f'      <span class="post-nav-title">{html.escape(next_post["title"])}</span>\n'
+            '    </a>'
+        )
+    else:
+        next_html = '    <span aria-hidden="true"></span>'
+
     body = (
         '<div class="page">\n'
         f'  <p class="post-meta">{post["date"]:%d %b %Y}</p>\n'
         f"  <h1>{safe_title}</h1>\n"
         f'  <div class="post-body">\n{body_html}\n  </div>\n'
-        '  <a class="back-to-blog" href="/blog">← Back to Blog</a>\n'
+        '  <nav class="post-nav" aria-label="Post navigation">\n'
+        f"{prev_html}\n"
+        '    <a class="post-nav-link post-nav-blog" href="/blog">\n'
+        '      <span class="post-nav-label">↑ Back to Blog</span>\n'
+        '    </a>\n'
+        f"{next_html}\n"
+        '  </nav>\n'
         "</div>"
     )
     return page_shell(post["title"], post["excerpt"], False, POST_CSS, body)
@@ -479,9 +544,11 @@ def main() -> None:
     INDEX_PATH.write_text(render_index(posts), encoding="utf-8")
     print(f"wrote {INDEX_PATH.relative_to(ROOT)}")
 
-    for post in posts:
+    for i, post in enumerate(posts):
+        prev_post = posts[i + 1] if i + 1 < len(posts) else None
+        next_post = posts[i - 1] if i > 0 else None
         out_path = OUT_DIR / f"{post['slug']}.html"
-        out_path.write_text(render_post(post), encoding="utf-8")
+        out_path.write_text(render_post(post, prev_post, next_post), encoding="utf-8")
         print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
 
     rss_xml = render_rss(posts)

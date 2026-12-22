@@ -1,0 +1,344 @@
+<title>Reminisce — Eric Gitonga</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="Well, it brings back memories of a time over a decade and a half ago when photography was something magical and alive in me. When I ate, breathed, drank, slept, walked…">
+
+<style>
+
+  :root{
+    --ground:#f3efe3;
+    --ground-raised:#ece4cf;
+    --ink:#241f16;
+    --ink-muted:#7a7160;
+    --accent:#3f6b53;
+    --accent-dim:#8ba38f;
+    --line:#d9cfb8;
+    --serif:'Newsreader', Georgia, 'Times New Roman', serif;
+    --label:'Archivo Narrow', 'Arial Narrow', sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:var(--label);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none;}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  }
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+  }
+  .topbar{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:.6rem 1.5rem;
+    padding:1.3rem 1.8rem;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:var(--ground);
+  }
+  .topbar-home{
+    justify-self:start;
+    font-family:var(--mono);
+    font-size:.82rem;
+    font-weight:600;
+    letter-spacing:.22em;
+    color:var(--ink);
+    transition:color .15s ease;
+  }
+  a.topbar-home:hover, a.topbar-home:focus-visible{color:var(--accent);}
+  .topbar-plates{
+    justify-self:center;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:1.25rem;
+  }
+  .topbar-plates a, .topbar-plates span{
+    font-family:var(--mono);
+    font-size:.72rem;
+    font-weight:500;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-plates a:hover, .topbar-plates a:focus-visible{color:var(--accent);}
+  .topbar-plates [aria-current="page"]{color:var(--ink);}
+  .topbar-links{
+    justify-self:end;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:1.4rem;
+  }
+  .topbar-links a{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-links a:hover, .topbar-links a:focus-visible{color:var(--accent);}
+  .topbar-links [aria-current="page"]{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink);
+  }
+  @media (max-width:760px){
+    .topbar{
+      grid-template-columns:1fr;
+      justify-items:center;
+      text-align:center;
+    }
+    .topbar-home, .topbar-plates, .topbar-links{justify-self:center;}
+  }
+  .page{
+    max-width:680px;
+    margin:0 auto;
+    padding:clamp(2.5rem,6vw,4rem) clamp(1.25rem,4vw,1.5rem) 4rem;
+  }
+  h1{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(2.2rem,6vw,3rem);
+    line-height:1.1;
+    margin:0 0 .5rem;
+    text-wrap:balance;
+  }
+  .intro{
+    font-family:var(--serif);
+    font-size:1.05rem;
+    color:var(--ink-muted);
+    max-width:36em;
+    margin:0 0 1rem;
+    line-height:1.5;
+  }
+  .rss-link{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    margin:0 0 2.5rem;
+    padding-bottom:.15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible{border-color:var(--accent);}
+  .foot{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:.9rem 1.8rem;
+    border-top:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.08em;
+    color:var(--ink-muted);
+  }
+
+
+  .post-meta{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    margin:0 0 2rem;
+  }
+  .post-body{
+    font-family:var(--serif);
+    font-size:1.08rem;
+    line-height:1.65;
+  }
+  .post-body p{margin:0 0 1.2rem;}
+  .post-body h2{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:1.5rem;
+    margin:2rem 0 .8rem;
+  }
+  .post-body h3{
+    font-family:var(--label);
+    font-weight:600;
+    font-size:.95rem;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-muted);
+    margin:1.8rem 0 .6rem;
+  }
+  .post-body ul, .post-body ol{margin:0 0 1.2rem; padding-left:1.4rem;}
+  .post-body li{margin-bottom:.4rem;}
+  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
+  .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body img{
+    max-width:100%;
+    height:auto;
+    display:block;
+    margin:1.5rem auto;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-body hr{
+    border:0;
+    border-top:1px solid var(--line);
+    margin:2.2rem 0;
+  }
+  .post-body pre{
+    background:var(--ground-raised);
+    border:1px solid var(--line);
+    padding:1rem;
+    overflow-x:auto;
+    font-family:var(--mono);
+    font-size:.85rem;
+    line-height:1.5;
+    margin:1.4rem 0;
+  }
+  .post-body code{
+    font-family:var(--mono);
+    font-size:.9em;
+    background:var(--ground-raised);
+    padding:.1em .3em;
+  }
+  .post-body pre code{background:none; padding:0;}
+  .post-body blockquote{
+    margin:0 0 1.2rem;
+    padding-left:1rem;
+    border-left:3px solid var(--accent-dim);
+    color:var(--ink-muted);
+  }
+  .back-to-blog{
+    display:inline-block;
+    margin-top:2.5rem;
+    font-family:var(--mono);
+    font-size:.78rem;
+    letter-spacing:.02em;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    padding-bottom:.2rem;
+  }
+  .back-to-blog:hover, .back-to-blog:focus-visible{border-color:var(--accent);}
+
+</style>
+
+<header class="topbar">
+  <a class="topbar-home" href="/">ERIC GITONGA</a>
+  <nav class="topbar-plates" aria-label="Plates">
+      <a href="/dudus">Dudus</a>
+      <a href="/drops">Drops</a>
+      <a href="/daguerreotypes">Daguerreotypes</a>
+      <a href="/daubs">Daubs</a>
+      <a href="/diffs">Diffs</a>
+  </nav>
+  <nav class="topbar-links" aria-label="Site">
+      <a href="/#bio-modal">Bio</a>
+      <a href="/blog">Blog</a>
+      <a href="https://shop.ericgitonga.com">Shop</a>
+      <a href="/#contact-modal">Contact</a>
+  </nav>
+</header>
+
+<div class="page">
+  <p class="post-meta">30 Aug 2021</p>
+  <h1>Reminisce</h1>
+  <div class="post-body">
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-01.jpg" /></p>
+<p>Why reminisce?</p>
+<p>Well, it brings back memories of a time over a decade and a half ago when photography was something magical and alive in me. When I ate, breathed, drank, slept, walked, everythinged photography.</p>
+<p>When a Sony <a href="https://www.dpreview.com/products/sony/compacts/sony_dscp100">DSC-P100 Cyber-shot</a> or a <a href="https://www.dpreview.com/products/sony/compacts/sony_dscw100">Cyber-Shot DSC-W100</a> point and shoot sang under the direction of my eye and fingers.</p>
+<p>Whether it was 30C+ with 95+ percent humidity…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-02.jpg" /></p>
+<p>… or -5C with -15C windchill and snow frozen into ice on the ground…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-03.jpg" /></p>
+<p>…it did not matter. I just had to make that photograph.</p>
+<p>In the morning…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-04.jpg" /></p>
+<p>In the afternoon…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-05.jpg" /></p>
+<p>At dusk…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-06.jpg" /></p>
+<p>At night…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-07.jpg" /></p>
+<p>At midnight.</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-08.jpg" /></p>
+<p>I was not bound by time.</p>
+<p>In the air…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-09.jpg" /></p>
+<p>Under the sea…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-10.jpg" /></p>
+<p>In the concrete jungle…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-11.jpg" /></p>
+<p>In the biological jungle…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-12.jpg" /></p>
+<p>No location was too far out of bounds.</p>
+<p>And I&rsquo;d go home, analyze my shoot for the day, noting what worked and what did not work, then make a point of going out the next day to repeat the process. Over and over. It did not matter that I had a simple point and shoot. I worked those cameras totally. Nudging every bit of performance I could from their very limited offerings.</p>
+<p>When I discovered the very scaled down manual mode, I was in heaven! You mean I could just change aperture or shutter speed to anything I chose and then make the photograph? That was some momentous revelation! So more experimenting I did.</p>
+<p>And then I started sharing my photographs on a blog. And it gained traction. And people loved them. And the comments came through stating I should consider doing it full time. Hmm, what an idea!</p>
+<p>After sometime, I realized I had outgrown the point and shoot. I needed to up my game, and so after lots of asking around and reading around and comparing gear specs, I settled on the <a href="https://www.dpreview.com/products/nikon/slrs/nikon_d200">Nikon D200</a>. That opened up a whole new vista for me to explore. If I was over the moon upon discovering manual mode on the point and shoot, the extended capabilities of the DSLR got me to Mars.</p>
+<p>That thought of doing this as a job? Well, my time in the US came to an end. I moved back home to Kenya, and I decided instead of continuing on with my engineering, I would instead set up a photography business. Which turned out pretty okay, giving me enough to live on.</p>
+<p>At some point, however, I discovered something. That magic I felt when I first started out was gone. I was not as enthusiastic about photographing any more. I did not reach out for my camera as easily as I did earlier. At times I even had to convince myself to pick it up and photograph something. And I did not know what to do about it. I tried everything, going to different places, getting into macro photography, collaborations&hellip; Nothing stuck.</p>
+<p>I remember there were periods where I would not touch the camera for months to shoot my own work. The only times I photographed were during client shoots. But I also came to find out that my lack of enthusiasm was affecting that as well. Something had to change. I could not go on like this.</p>
+<p>Then 2020 happened. And even the client work I had started drying up. Much of the work I did required travel, but since there was a ban on that, it meant that I now had to rely on something else. Fortunately for me, I had already started working in Data Science, so that ended up being my source of livelihood. Photography had breathed its last in me.</p>
+<p>Or so I thought.</p>
+<p>Something funny happened earlier this year. I was looking through my archives while searching for something, and I decided to just go through some of the photographs from my point and shoot days.</p>
+<p>The more I scrolled through them, the more the excitement from those days started bubbling up in me. The more I started smelling the aromas, hearing the sounds, tasting the foods, feeling the rain drops, seeing the lights that I had captured in those photographs. I instantly got transported to the very moments when I photographed the various things.</p>
+<p>That <a href="https://lexpressnyc.com/">cafe</a> in New York City where I was introduced to fine French dining&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-13.jpg" /></p>
+<p>That <a href="https://www.mitierramoody.com/">Guatemalan/El Salvadorian restaurant</a> where the owner knew me by my order and would get it prepared without my uttering a single word the moment I stepped through the door…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-14.png" /></p>
+<p>That <a href="https://brooklinefamily.com/">Turkish restaurant</a> in Brookline, Massachusetts that had a mean meats selection…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-15.jpg" /></p>
+<p>The <a href="https://www.fasikaethiopian.com/">Ethiopian restaurant</a> in Sommervile, MA that reminded me of the one in <a href="https://yummy.co.ke/habesha-nairobis-ethiopian-gem/">Nairobi</a>…</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-16.jpg" /></p>
+<p>The splash of bright autumn colours reflected in a pond in Concord Massachusetts&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-17.jpg" /></p>
+<p>The freshly fallen snow daintily hanging on twigs and branches on leafless trees&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-18.jpg" /></p>
+<p>The late spring rain that glistened the smooth trunks of trees in Boston’s <a href="https://www.emeraldnecklace.org/">Emerald Necklace</a>&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-19.jpg" /></p>
+<p>The summer riot of sound, colour and aroma at a street festival in Little Italy&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-20.jpg" /></p>
+<p>The heavy construction machinery at night in downtown Boston&hellip;</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-21.jpg" /></p>
+<p>That all came rushing back at me like a flood. And what joy it elicited in my heart. Such. Great. Joy. Oh how I missed that!</p>
+<p>Reminisce.</p>
+<p>Photographs from years past, reminding me of a time when photography was magical.</p>
+<p>Letting me know that I can still create that magic. That I don&rsquo;t have to hold back.</p>
+<p>And what ideas I have! What subjects I want to explore! What mediums I want to experiment with!</p>
+<p>Water drops.</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-22.jpg" /></p>
+<p>Camera obscura.</p>
+<p>Wet plate collodion.</p>
+<p>And of course, them dudus!</p>
+<p><img loading="lazy" alt="" src="/assets/blog/reminisce/img-23.jpg" /></p>
+<p>The possibilities are endless!</p>
+<p>Here&rsquo;s to keeping that creative magic alive, whatever your art is.</p>
+<p>Go forth and create!</p>
+  </div>
+  <a class="back-to-blog" href="/blog">← Back to Blog</a>
+</div>
+
+<footer class="foot">
+  <span>ERIC GITONGA</span>
+  <span>ericgitonga.com/blog</span>
+</footer>

@@ -21,9 +21,21 @@
     font-size: 1.05rem;
     color: var(--ink-muted);
     max-width: 36em;
-    margin: 0 0 2.5rem;
+    margin: 0 0 1rem;
     line-height: 1.5;
   }
+  .rss-link {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent-dim);
+    margin: 0 0 2.5rem;
+    padding-bottom: .15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible { border-color: var(--accent); }
   .post-list {
     list-style: none;
     margin: 0;
@@ -67,6 +79,7 @@
 <div class="blog-page">
   <h1>Blog</h1>
   <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus, in whatever combination a given post needs.</p>
+  <a class="rss-link" href="/feed.xml">RSS Feed</a>
 
   <ul class="post-list">
     <?php foreach ($posts as $p): ?>

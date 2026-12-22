@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.10.1] - 2026-12-23
+
+### Changed
+- **Blog Subscribe Box Copy (`src/Views/blog/_subscribe.php`) (#68)**:
+  - Removed the trailing "— or follow via RSS." offer from the subscribe box intro copy so it ends at "one-click unsubscribe anytime."
+  - Removed "(such as Resend)" from the subscribe box privacy consent notice.
+  - Updated the subscribe box rendering assertions in `tests/run_unit_tests.php`.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

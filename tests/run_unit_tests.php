@@ -959,7 +959,12 @@ it('BlogController renders double opt-in subscribe form on index and posts and f
     $ctrl->index();
     $indexHtml = ob_get_clean();
     assertTrue(str_contains($indexHtml, 'action="/api/blog/subscribe"'), 'Blog index contains subscribe form');
-    assertTrue(str_contains($indexHtml, 'Resend'), 'Subscribe form discloses Resend');
+    assertTrue(preg_match('/<section class="blog-subscribe".*?<\/section>/s', $indexHtml, $subMatch) === 1, 'Blog index renders subscribe section');
+    $subscribeBoxHtml = $subMatch[0];
+    assertTrue(str_contains($subscribeBoxHtml, 'one-click unsubscribe anytime.'), 'Subscribe box ends at unsubscribe anytime');
+    assertTrue(!str_contains($subscribeBoxHtml, 'or follow via'), 'Subscribe box does not offer RSS option');
+    assertTrue(str_contains($subscribeBoxHtml, 'hosting and email service providers,'), 'Subscribe form discloses email service providers without naming Resend');
+    assertTrue(!str_contains($subscribeBoxHtml, '(such as Resend)'), 'Subscribe form does not name Resend');
 
     $posts = BlogService::getAllPosts();
     ob_start();

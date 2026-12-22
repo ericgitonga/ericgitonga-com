@@ -48,7 +48,7 @@
 </style>
 
 <div class="sub-status-page">
-  <p class="sub-status-kicker">ERIC GITONGA / BLOG</p>
+  <p class="sub-status-kicker">TECH &amp; ART WITH ERIC</p>
   <h1><?= htmlspecialchars($statusHeading, ENT_QUOTES, 'UTF-8') ?></h1>
   <p class="msg"><?= htmlspecialchars($statusMessage, ENT_QUOTES, 'UTF-8') ?></p>
   <a class="sub-status-back" href="/blog">← Back to Blog</a>

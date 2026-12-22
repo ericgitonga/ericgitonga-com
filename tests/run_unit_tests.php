@@ -958,6 +958,8 @@ it('BlogController renders double opt-in subscribe form on index and posts and f
     ob_start();
     $ctrl->index();
     $indexHtml = ob_get_clean();
+    assertTrue(str_contains($indexHtml, '<h1>Tech &amp; Art with Eric</h1>'), 'Blog index renders Tech & Art with Eric heading');
+    assertTrue(str_contains($indexHtml, '<title>Tech &amp; Art with Eric</title>'), 'Blog index uses Tech & Art with Eric page title');
     assertTrue(str_contains($indexHtml, 'action="/api/blog/subscribe"'), 'Blog index contains subscribe form');
     assertTrue(preg_match('/<section class="blog-subscribe".*?<\/section>/s', $indexHtml, $subMatch) === 1, 'Blog index renders subscribe section');
     $subscribeBoxHtml = $subMatch[0];
@@ -970,6 +972,7 @@ it('BlogController renders double opt-in subscribe form on index and posts and f
     ob_start();
     $ctrl->post(['slug' => $posts[0]['slug']]);
     $postHtml = ob_get_clean();
+    assertTrue(str_contains($postHtml, '— Tech &amp; Art with Eric</title>'), 'Blog post title includes Tech & Art with Eric');
     assertTrue(str_contains($postHtml, 'action="/api/blog/subscribe"'), 'Blog post contains subscribe form');
 
     // Admin endpoint fails closed (503) when BLOG_ADMIN_TOKEN is unset

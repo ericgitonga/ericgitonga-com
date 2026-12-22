@@ -94,6 +94,7 @@ final class Database
                 code_preview VARCHAR(32) NOT NULL,
                 customer_email VARCHAR(191) NOT NULL,
                 amount INT UNSIGNED NOT NULL,
+                order_id VARCHAR(32) NULL,
                 created_at INT UNSIGNED NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
@@ -105,10 +106,14 @@ final class Database
                 mpesa_code_preview VARCHAR(32) NOT NULL,
                 amount INT UNSIGNED NOT NULL,
                 status VARCHAR(32) NOT NULL DEFAULT 'pending_verification',
+                notification_status VARCHAR(32) NOT NULL DEFAULT 'pending',
                 delivery_address TEXT NOT NULL,
                 items_json TEXT NOT NULL,
                 created_at INT UNSIGNED NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            self::ensureColumn($pdo, 'mysql', 'mpesa_codes', 'order_id', 'VARCHAR(32) NULL');
+            self::ensureColumn($pdo, 'mysql', 'orders', 'notification_status', "VARCHAR(32) NOT NULL DEFAULT 'pending'");
         } else {
             $pdo->exec("CREATE TABLE IF NOT EXISTS used_signatures (
                 sig TEXT PRIMARY KEY,
@@ -127,6 +132,7 @@ final class Database
                 code_preview TEXT NOT NULL,
                 customer_email TEXT NOT NULL,
                 amount INTEGER NOT NULL,
+                order_id TEXT NULL,
                 created_at INTEGER NOT NULL
             )");
 
@@ -138,10 +144,66 @@ final class Database
                 mpesa_code_preview TEXT NOT NULL,
                 amount INTEGER NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending_verification',
+                notification_status TEXT NOT NULL DEFAULT 'pending',
                 delivery_address TEXT NOT NULL,
                 items_json TEXT NOT NULL,
                 created_at INTEGER NOT NULL
             )");
+
+            self::ensureColumn($pdo, 'sqlite', 'mpesa_codes', 'order_id', 'TEXT NULL');
+            self::ensureColumn($pdo, 'sqlite', 'orders', 'notification_status', "TEXT NOT NULL DEFAULT 'pending'");
         }
+    }
+
+    private static function ensureColumn(PDO $pdo, string $driver, string $table, string $column, string $definition): void
+    {
+        if ($driver === 'mysql') {
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
+            );
+            $stmt->execute([$table, $column]);
+            if ((int)$stmt->fetchColumn() === 0) {
+                $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
+            }
+            return;
+        }
+
+        $cols = $pdo->query("PRAGMA table_info({$table})")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array($column, $cols, true)) {
+            $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+        }
+    }
+
+    /**
+     * Expire short-lived anti-spam records (#59, H04).
+     * - used_signatures older than 24h
+     * - spam_rate_limits `_15m` buckets older than 24h (window_hour stores floor(ts/900))
+     * - spam_rate_limits hourly buckets older than 48h (window_hour stores floor(ts/3600))
+     *
+     * @return array{used_signatures: int, rate_15m: int, rate_hourly: int}
+     */
+    public static function pruneExpiredOperationalRecords(?PDO $pdo = null, int $now = 0): array
+    {
+        $db = $pdo ?? self::getPdo();
+        $ts = $now > 0 ? $now : time();
+
+        $sigCutoff = $ts - 86400;
+        $sigStmt = $db->prepare("DELETE FROM used_signatures WHERE created_at < ?");
+        $sigStmt->execute([$sigCutoff]);
+
+        $cut15m = (int)floor(($ts - 86400) / 900);
+        $r15Stmt = $db->prepare("DELETE FROM spam_rate_limits WHERE ip_hash LIKE '%_15m' AND window_hour < ?");
+        $r15Stmt->execute([$cut15m]);
+
+        $cutHour = (int)floor(($ts - 172800) / 3600);
+        $rhStmt = $db->prepare("DELETE FROM spam_rate_limits WHERE ip_hash NOT LIKE '%_15m' AND window_hour < ?");
+        $rhStmt->execute([$cutHour]);
+
+        return [
+            'used_signatures' => $sigStmt->rowCount(),
+            'rate_15m' => $r15Stmt->rowCount(),
+            'rate_hourly' => $rhStmt->rowCount(),
+        ];
     }
 }

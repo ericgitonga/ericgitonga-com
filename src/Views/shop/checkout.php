@@ -2,6 +2,8 @@
 /** @var array $items */
 /** @var int $total */
 $proof = \EricGitonga\Security\AntiSpamGate::generateProofToken();
+$mpesaNumber = \EricGitonga\Config\AppConfig::env('MPESA_NUMBER', '+254725561459');
+$mpesaName = \EricGitonga\Config\AppConfig::env('MPESA_NAME', 'Eric Mbaya');
 ?>
 <style>
   .checkout-page {
@@ -100,7 +102,7 @@ $proof = \EricGitonga\Security\AntiSpamGate::generateProofToken();
     <p>Total Payable: <strong>KES <?= number_format($total) ?></strong></p>
     <ol>
       <li>Go to M-Pesa on your phone and select <strong>Send Money</strong> (or Buy Goods).</li>
-      <li>Enter Number: <strong>0722 000 000</strong> (Eric Gitonga Mbaya).</li>
+      <li>Enter Number: <strong><?= htmlspecialchars($mpesaNumber, ENT_QUOTES, 'UTF-8') ?></strong> (<?= htmlspecialchars($mpesaName, ENT_QUOTES, 'UTF-8') ?>).</li>
       <li>Enter Amount: <strong><?= $total ?></strong></li>
       <li>Enter your PIN and complete transaction.</li>
       <li>Copy the 10-character confirmation code (e.g. <code>QA12BC345D</code>) and paste it below.</li>
@@ -143,9 +145,9 @@ $proof = \EricGitonga\Security\AntiSpamGate::generateProofToken();
       <textarea id="order-address" name="delivery_address" rows="3" placeholder="Town, Estate/Street, or preferred collection station" required></textarea>
     </div>
 
-    <!-- Kenya DPA 2019 Section 29 Notice & Consent (#30, H05) -->
+    <!-- Kenya DPA 2019 Section 29 Notice & Consent (#30, #57, H02) -->
     <div style="font-size: 0.8rem; color: var(--ink-muted); line-height: 1.5; border-left: 2px solid var(--accent); padding-left: 0.8rem; margin: 0.5rem 0;">
-      <strong>Privacy Notice (Kenya DPA 2019):</strong> We collect your name, email, phone number, and delivery details solely to process, deliver, and verify your order. Your details are never sold, shared with third parties, or used for unsolicited marketing.
+      <strong>Privacy Notice (Kenya DPA 2019):</strong> We collect your name, email, phone number, and delivery details solely to verify payment and fulfil your order. Our hosting, email delivery (such as Resend), and delivery/courier service providers may process necessary details on our behalf. We never sell your personal information or use it for unrelated marketing. For access, correction, or erasure requests, email <a href="mailto:gitonga@gmail.com" style="color: var(--accent);">gitonga@gmail.com</a>.
     </div>
     <div class="form-field" style="flex-direction: row; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem;">
       <input type="checkbox" id="order-dpa-consent" name="dpa_consent" value="yes" required style="margin-top: 0.2rem; width: auto;">

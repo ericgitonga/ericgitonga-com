@@ -692,6 +692,158 @@ it('AntiSpamGate::resolveClientIp trusts CF-Connecting-IP strictly from publishe
     }
 });
 
+// ── 12. PHP Cutover Readiness & Audit Remediations (#54-#59) ────────────────
+it('Production cutover assets: Drops manifest, Dudus photos, and ShopService URL resolution (#55)', function () {
+    $root = dirname(__DIR__);
+    // Drops URLs exist in public/media/drops/Drops/
+    $manifest = json_decode((string)file_get_contents($root . '/content/media/manifest.json'), true);
+    $drops = $manifest['plates']['drops'] ?? [];
+    assertTrue(count($drops) >= 1, 'Manifest must contain drops plate');
+    foreach ($drops as $album) {
+        assertTrue(str_starts_with($album['cover'], '/media/drops/'), 'Drops cover must use /media/drops/');
+        assertTrue(is_file($root . '/public' . $album['cover']), 'Missing drops cover: ' . $album['cover']);
+        foreach ($album['images'] as $img) {
+            assertTrue(str_starts_with($img['url'], '/media/drops/'), 'Drops image must use /media/drops/');
+            assertTrue(is_file($root . '/public' . $img['url']), 'Missing drops image: ' . $img['url']);
+        }
+    }
+
+    // All Dudus card photos exist in public/photos/
+    foreach (DudusCatalogService::getAll() as $card) {
+        $imgUrl = $card['image_url'] ?? '';
+        assertTrue($imgUrl !== '' && is_file($root . '/public' . $imgUrl), "Missing dudu card photo for {$card['id']}: {$imgUrl}");
+    }
+
+    // ShopService populates src/thumb/thumb_sm and honors SHOP_MEDIA_BASE_URL
+    $catalogue = ShopService::loadCatalogue();
+    assertTrue(count($catalogue) > 0, 'Shop catalogue must load');
+    $first = array_values($catalogue)[0];
+    assertTrue($first['src'] !== '', 'Shop photo src must be non-empty');
+    assertTrue($first['thumb'] !== '', 'Shop photo thumb must be non-empty');
+
+    putenv('SHOP_MEDIA_BASE_URL=https://media.ericgitonga.com/shop-catalogue');
+    try {
+        assertEquals(
+            'https://media.ericgitonga.com/shop-catalogue/thumbs/or-001.jpg',
+            ShopService::resolveAssetUrl('/static/images/catalogue/thumbs/or-001.jpg'),
+            'Should rewrite missing local shop path to SHOP_MEDIA_BASE_URL'
+        );
+    } finally {
+        putenv('SHOP_MEDIA_BASE_URL');
+    }
+});
+
+it('H01 & M01: failed order insert rolls back mpesa_codes and schema tracks order_id + notification_status (#56)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $code = 'RB' . rand(1000000, 9999999) . 'Z';
+    $orderId = 'ord_rb_' . bin2hex(random_bytes(4));
+
+    $db->beginTransaction();
+    $rec = MpesaLedger::checkAndRecord($code, 'rollback@example.com', 15000, $orderId, $db);
+    assertTrue($rec['success'], 'Ledger insert inside transaction should succeed');
+    // Simulate order persistence failure -> roll back enclosing transaction
+    $db->rollBack();
+
+    $hash = hash_hmac('sha256', strtoupper($code), AppConfig::getHmacSecret());
+    $chk = $db->prepare("SELECT COUNT(*) FROM mpesa_codes WHERE code_hash = ?");
+    $chk->execute([$hash]);
+    assertEquals(0, (int)$chk->fetchColumn(), 'Rolled-back payment reference must not remain locked');
+
+    // Retry with same code succeeds and links order_id + notification_status
+    $db->beginTransaction();
+    $rec2 = MpesaLedger::checkAndRecord($code, 'rollback@example.com', 15000, $orderId, $db);
+    assertTrue($rec2['success'], 'Retry after rollback must succeed');
+    $ins = $db->prepare("INSERT INTO orders (order_id, customer_name, customer_email, customer_phone, mpesa_code_preview, amount, status, notification_status, delivery_address, items_json, created_at)
+        VALUES (?, 'Retry User', 'retry@example.com', '0722000001', ?, 15000, 'pending_verification', 'pending', 'Nairobi', '[]', ?)");
+    $ins->execute([$orderId, $rec2['code_preview'], time()]);
+    $db->commit();
+
+    $chk2 = $db->prepare("SELECT order_id FROM mpesa_codes WHERE code_hash = ?");
+    $chk2->execute([$hash]);
+    assertEquals($orderId, (string)$chk2->fetchColumn(), 'mpesa_codes.order_id must link to order');
+
+    $ordChk = $db->prepare("SELECT notification_status FROM orders WHERE order_id = ?");
+    $ordChk->execute([$orderId]);
+    assertEquals('pending', (string)$ordChk->fetchColumn(), 'orders.notification_status must be persisted');
+});
+
+it('H02: privacy notices accurately disclose email/service providers and omit categorical claims (#57)', function () {
+    $root = dirname(__DIR__);
+    foreach ([
+        $root . '/src/Views/layouts/modal-contact.php',
+        $root . '/src/Views/shop/checkout.php',
+        $root . '/apps/hub/index.html',
+    ] as $path) {
+        $txt = (string)file_get_contents($path);
+        assertTrue(!str_contains($txt, 'never shared with third parties'), "{$path} must not claim never shared with third parties");
+        assertTrue(!str_contains($txt, 'never sold, shared with third parties'), "{$path} must not claim never sold/shared with third parties");
+        assertTrue(str_contains($txt, 'Resend'), "{$path} should disclose email processor category (Resend)");
+        assertTrue(str_contains($txt, 'gitonga@gmail.com'), "{$path} should list data-rights contact");
+    }
+});
+
+it('H03 & H04: AntiSpamGate enforces rolling 24h IP quota and prunes expired operational records (#58, #59)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $now = time();
+    $currentHour = (int)floor($now / 3600);
+    $ip = '10.194.9.88';
+    $ipHash = hash_hmac('sha256', $ip, AppConfig::getHmacSecret());
+
+    // Seed 5 submissions from 5 hours ago (same rolling 24h window, different hourly bucket)
+    $seed = $db->prepare("INSERT INTO spam_rate_limits (ip_hash, window_hour, count) VALUES (?, ?, ?)");
+    $seed->execute([$ipHash, $currentHour - 5, 5]);
+
+    $tok = AntiSpamGate::generateProofToken();
+    $post = [
+        'website' => '',
+        'ts' => $now - 6,
+        'salt' => $tok['salt'],
+        'sig' => hash_hmac('sha256', ($now - 6) . ':' . $tok['salt'], AppConfig::getHmacSecret()),
+        '_proof' => 'human_24h_check',
+        'name' => 'Quota Tester',
+        'email' => 'quota@example.com',
+        'message' => 'Testing rolling 24 hour limit.',
+    ];
+    $res = AntiSpamGate::verifySubmission($post, $ip);
+    assertTrue(!$res['valid'], '6th submission within rolling 24h must be blocked');
+    assertTrue(str_contains($res['error'], '24-hour'), 'Error should report 24-hour quota');
+
+    // Seed expired signature, expired _15m bucket, expired hourly bucket, and one active row
+    $oldSig = 'expired_sig_' . bin2hex(random_bytes(4));
+    $db->prepare("INSERT INTO used_signatures (sig, created_at) VALUES (?, ?)")->execute([$oldSig, $now - 90000]);
+    $old15m = substr($ipHash, 0, 48) . '_15m';
+    $old15Bucket = (int)floor(($now - 90000) / 900);
+    $seed->execute([$old15m, $old15Bucket, 2]);
+    $oldHrHash = 'expired_hr_' . bin2hex(random_bytes(4));
+    $seed->execute([$oldHrHash, $currentHour - 60, 3]);
+
+    $pruned = \EricGitonga\Config\Database::pruneExpiredOperationalRecords($db, $now);
+    assertTrue($pruned['used_signatures'] >= 1, 'Should prune expired used_signatures');
+    assertTrue($pruned['rate_15m'] >= 1, 'Should prune expired _15m rate buckets');
+    assertTrue($pruned['rate_hourly'] >= 1, 'Should prune expired hourly rate buckets');
+
+    // Active 5-hour-old bucket must still exist
+    $stillThere = $db->prepare("SELECT count FROM spam_rate_limits WHERE ip_hash = ? AND window_hour = ?");
+    $stillThere->execute([$ipHash, $currentHour - 5]);
+    assertEquals(5, (int)$stillThere->fetchColumn(), 'Active 24h bucket must be preserved');
+});
+
+it('M04: Mailer simulation logs omit message bodies and email local-parts (#59)', function () {
+    $logFile = AppConfig::storageDir('logs/simulated_mail.log');
+    if (is_file($logFile)) {
+        @unlink($logFile);
+    }
+    $secretBody = 'PRIVATE_STREET_ADDRESS_42_NAIROBI_' . uniqid();
+    $ok = \EricGitonga\Services\Mailer::send('secretuser@example.com', 'Test Order #ord_1234', $secretBody, 'buyer@example.com');
+    assertTrue($ok, 'Simulated send must succeed');
+    assertTrue(is_file($logFile), 'Simulation log file must be created');
+    $log = (string)file_get_contents($logFile);
+    assertTrue(str_contains($log, 'EVENT: sim_'), 'Log must contain synthetic event ID');
+    assertTrue(str_contains($log, 'TO_DOMAIN: example.com'), 'Log must contain recipient domain only');
+    assertTrue(!str_contains($log, 'secretuser@example.com'), 'Log must NOT contain full email address');
+    assertTrue(!str_contains($log, $secretBody), 'Log must NOT retain correspondence body');
+});
+
 echo "\n────────────────────────────────────────────────────────────\n";
 echo "Tests Passed: {$passed} | Tests Failed: {$failed}\n";
 echo "────────────────────────────────────────────────────────────\n";

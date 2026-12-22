@@ -212,23 +212,28 @@ final class ShopController
             return;
         }
 
-        // M-Pesa payment deduplication and registration (#27, H01)
-        $record = MpesaLedger::checkAndRecord($mpesaCode, $customerEmail, $total);
-        if (!$record['success']) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => $record['error']]);
-            return;
-        }
-
-        $codePreview = $record['code_preview'] ?? (substr($mpesaCode, 0, 3) . '***' . substr($mpesaCode, -2));
         $orderId = 'ord_' . bin2hex(random_bytes(6));
         $now = time();
 
-        // Atomically persist order record in database (#27, H02)
+        // Atomically register M-Pesa payment reference and persist order in a single transaction (#56, H01)
+        $db = Database::getPdo();
         try {
-            $db = Database::getPdo();
-            $stmt = $db->prepare("INSERT INTO orders (order_id, customer_name, customer_email, customer_phone, mpesa_code_preview, amount, status, delivery_address, items_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, 'pending_verification', ?, ?, ?)");
+            $db->beginTransaction();
+
+            $record = MpesaLedger::checkAndRecord($mpesaCode, $customerEmail, $total, $orderId, $db);
+            if (!$record['success']) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                http_response_code(400);
+                echo json_encode(['success' => false, 'error' => $record['error']]);
+                return;
+            }
+
+            $codePreview = $record['code_preview'] ?? (substr($mpesaCode, 0, 3) . '***' . substr($mpesaCode, -2));
+
+            $stmt = $db->prepare("INSERT INTO orders (order_id, customer_name, customer_email, customer_phone, mpesa_code_preview, amount, status, notification_status, delivery_address, items_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'pending_verification', 'pending', ?, ?, ?)");
             $stmt->execute([
                 $orderId,
                 $customerName,
@@ -240,9 +245,15 @@ final class ShopController
                 json_encode($items, JSON_UNESCAPED_SLASHES),
                 $now,
             ]);
+
+            $db->commit();
         } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log("Checkout transaction failed for {$orderId}: " . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['success' => false, 'error' => 'Database error registering order. Please contact support.']);
+            echo json_encode(['success' => false, 'error' => 'Database error registering order. Your payment reference was not locked — please retry or contact support.']);
             return;
         }
 
@@ -274,7 +285,18 @@ final class ShopController
                 "Items:\n{$orderSummary}\n\n" .
                 "Placed At: " . date('Y-m-d H:i:s', $now) . " EAT\n";
 
-        Mailer::send('gitonga@gmail.com', $subject, $body, $customerEmail);
+        // Persist notification delivery status so transient mail failures remain visible (#56, M01)
+        $mailSent = Mailer::send('gitonga@gmail.com', $subject, $body, $customerEmail);
+        $notifStatus = $mailSent ? 'sent' : 'pending_retry';
+        try {
+            $upd = $db->prepare("UPDATE orders SET notification_status = ? WHERE order_id = ?");
+            $upd->execute([$notifStatus, $orderId]);
+        } catch (\Throwable $e) {
+            error_log("Failed to update notification_status for {$orderId}: " . $e->getMessage());
+        }
+        if (!$mailSent) {
+            error_log("Order notification pending retry for {$orderId}");
+        }
 
         // Clear cart
         CartService::clear();
@@ -282,6 +304,7 @@ final class ShopController
         echo json_encode([
             'success' => true,
             'order_id' => $orderId,
+            'notification_status' => $notifStatus,
             'message' => "Thank you, {$customerName}! Order #{$orderId} placed. Your payment reference ({$codePreview}) has been recorded for verification. We will send a confirmation email shortly.",
         ]);
     }

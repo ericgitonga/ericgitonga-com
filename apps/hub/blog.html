@@ -4,6 +4,7 @@
 <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -101,7 +102,6 @@
     letter-spacing:.18em;
     color:var(--ink);
   }
-
   @media (max-width:760px){
     .topbar{
       grid-template-columns:1fr;
@@ -129,9 +129,21 @@
     font-size:1.05rem;
     color:var(--ink-muted);
     max-width:36em;
-    margin:0 0 2.5rem;
+    margin:0 0 1rem;
     line-height:1.5;
   }
+  .rss-link{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    margin:0 0 2.5rem;
+    padding-bottom:.15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible{border-color:var(--accent);}
   .foot{
     display:flex;
     justify-content:space-between;
@@ -188,7 +200,7 @@
 
 <header class="topbar">
   <a class="topbar-home" href="/">ERIC GITONGA</a>
-    <nav class="topbar-plates" aria-label="Plates">
+  <nav class="topbar-plates" aria-label="Plates">
       <a href="/dudus">Dudus</a>
       <a href="/drops">Drops</a>
       <a href="/daguerreotypes">Daguerreotypes</a>
@@ -206,11 +218,82 @@
 <div class="page">
   <h1>Blog</h1>
   <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus, in whatever combination a given post needs.</p>
+  <a class="rss-link" href="/feed.xml">RSS Feed</a>
   <ul class="post-list">
       <li class="post-item">
         <span class="post-date">11 Sep 2026</span>
         <h2 class="post-title"><a href="/blog/welcome">Welcome to the in-house blog</a></h2>
-        <p class="post-excerpt">Why this blog moved off Substack and onto ericgitonga.com/blog, and what's coming next.</p>
+        <p class="post-excerpt">Why this blog moved off Substack and onto ericgitonga.com/blog, and what&#x27;s now here.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">09 May 2025</span>
+        <h2 class="post-title"><a href="/blog/prompting-like-a-boss">Prompting Like A Boss!</a></h2>
+        <p class="post-excerpt">From Messy Process to Efficient Development: How Claude Helped Improve My Prompting</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">03 Aug 2022</span>
+        <h2 class="post-title"><a href="/blog/converting-from-csv-to-shp-in-r">Converting From CSV to SHP in R.</a></h2>
+        <p class="post-excerpt">As I was going through a tutorial on doing geospatial data analysis in R, I came across a situation where I had collected my own data, and I needed to convert the CSV file into a SHP file.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">04 Oct 2021</span>
+        <h2 class="post-title"><a href="/blog/are-you-in">Are You In?</a></h2>
+        <p class="post-excerpt">Sub-setting DataFrame rows.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">04 Sep 2021</span>
+        <h2 class="post-title"><a href="/blog/fantasy-sci-fi-census">Fantasy SciFi Census!</a></h2>
+        <p class="post-excerpt">Automating the processing of Excel files</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">30 Aug 2021</span>
+        <h2 class="post-title"><a href="/blog/reminisce">Reminisce</a></h2>
+        <p class="post-excerpt">Well, it brings back memories of a time over a decade and a half ago when photography was something magical and alive in me. When I ate, breathed, drank, slept, walked…</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">11 Jul 2021</span>
+        <h2 class="post-title"><a href="/blog/the-gap">Closing the Creative Gap</a></h2>
+        <p class="post-excerpt">Bridging ambition and work.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">05 Jul 2021</span>
+        <h2 class="post-title"><a href="/blog/processing-videos-with-moviepy">Processing Videos with MoviePy</a></h2>
+        <p class="post-excerpt">There are a number of video editing tools around. Some are graphical user interface based tools, while others are command line based tools. A number allow you to batch together…</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">24 Jun 2021</span>
+        <h2 class="post-title"><a href="/blog/dates-and-times-with-pandas-datetimeindex">Dates and Times with pandas.DatetimeIndex</a></h2>
+        <p class="post-excerpt">When working with data, one task that we might have to deal with often is manipulation of dates and times. The format provided in the dataset may not always be one which we can…</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">19 May 2021</span>
+        <h2 class="post-title"><a href="/blog/parsing-a-text-column-with-python">Parsing a Text Column with Python</a></h2>
+        <p class="post-excerpt">I recently had a project where I scraped salary data from Glassdoor.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">14 Oct 2019</span>
+        <h2 class="post-title"><a href="/blog/calculated-values-in-new-column-with-pandas-and-sql">Calculated Values in New Column with Pandas and SQL</a></h2>
+        <p class="post-excerpt">A question was posed to me on how to read in data from a text file into pandas and then generate a new column out of the existing data.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">28 Jun 2018</span>
+        <h2 class="post-title"><a href="/blog/command-line-interface-photographs-conversion">Command Line Interface Photographs Conversion</a></h2>
+        <p class="post-excerpt">There is something magical about working on the command line.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">14 Jun 2018</span>
+        <h2 class="post-title"><a href="/blog/the-eternal-self-constraining-pseudo-student">The Eternal Self Constraining Pseudo Student</a></h2>
+        <p class="post-excerpt">Should I read more? More manuals? More books? Should I watch more? More tutorials? More lessons? Should I listen more? More podcasts? Or should I just dive in and do? Iron out…</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">11 Jun 2018</span>
+        <h2 class="post-title"><a href="/blog/wide-and-broad-or-narrow-and-deep">Wide and Broad, or Narrow and Deep?</a></h2>
+        <p class="post-excerpt">The world of knowledge: it is so broad, and yet at the same time, it can get so deep.</p>
+      </li>
+      <li class="post-item">
+        <span class="post-date">07 Jun 2018</span>
+        <h2 class="post-title"><a href="/blog/rediscovering-the-joy-of-linux">Rediscovering the Joy of Linux*</a></h2>
+        <p class="post-excerpt">Recently I installed Ubuntu 18.04 to dual boot on a troublesome laptop alongside Windows 10.</p>
       </li>
   </ul>
 </div>

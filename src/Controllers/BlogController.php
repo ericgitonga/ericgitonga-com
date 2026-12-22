@@ -31,6 +31,10 @@ final class BlogController
             return;
         }
 
+        $adjacent = BlogService::getAdjacentPosts($slug);
+        $prevPost = $adjacent['prev'];
+        $nextPost = $adjacent['next'];
+
         $title = $post['title'] . ' — Eric Gitonga';
         $description = $post['excerpt'];
         $currentSection = 'blog';

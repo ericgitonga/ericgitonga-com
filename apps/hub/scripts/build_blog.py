@@ -9,17 +9,29 @@ on Vercel, so the generated files are what actually gets deployed.
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
+import email.utils
+import html
 import re
+import shutil
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 import markdown
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = ROOT.parent.parent
+CANONICAL_POSTS_DIR = REPO_ROOT / "content" / "blog"
+CANONICAL_ASSETS_DIR = REPO_ROOT / "public" / "assets" / "blog"
 POSTS_DIR = ROOT / "blog" / "posts"
+HUB_ASSETS_DIR = ROOT / "assets" / "blog"
 OUT_DIR = ROOT / "blog"
 INDEX_PATH = ROOT / "blog.html"
+HUB_FEED_PATH = ROOT / "feed.xml"
+PUBLIC_FEED_PATH = REPO_ROOT / "public" / "feed.xml"
+SITE_URL = "https://ericgitonga.com"
 
 FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 
@@ -29,6 +41,7 @@ FONT_LINKS = (
     '<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">\n'
     '<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">\n'
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+    '<link rel="alternate" type="application/rss+xml" title="Eric Gitonga — Blog" href="/feed.xml">\n'
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
     '<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,500;0,600;1,500'
@@ -67,33 +80,74 @@ SHARED_CSS = """
     outline-offset:3px;
   }
   .topbar{
-    display:flex;
-    align-items:baseline;
-    justify-content:space-between;
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:.6rem 1.5rem;
     padding:1.3rem 1.8rem;
     border-bottom:1px solid var(--line);
-    flex-wrap:wrap;
-    gap:.4rem;
     position:sticky;
     top:0;
     z-index:10;
     background:var(--ground);
   }
-  .breadcrumb{
-    display:flex;
-    align-items:baseline;
-    gap:.5rem;
+  .topbar-home{
+    justify-self:start;
     font-family:var(--mono);
-    font-size:.78rem;
+    font-size:.82rem;
+    font-weight:600;
+    letter-spacing:.22em;
+    color:var(--ink);
+    transition:color .15s ease;
+  }
+  a.topbar-home:hover, a.topbar-home:focus-visible{color:var(--accent);}
+  .topbar-plates{
+    justify-self:center;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:1.25rem;
+  }
+  .topbar-plates a, .topbar-plates span{
+    font-family:var(--mono);
+    font-size:.72rem;
     font-weight:500;
-    letter-spacing:.08em;
+    letter-spacing:.1em;
     text-transform:uppercase;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-plates a:hover, .topbar-plates a:focus-visible{color:var(--accent);}
+  .topbar-plates [aria-current="page"]{color:var(--ink);}
+  .topbar-links{
+    justify-self:end;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:1.4rem;
+  }
+  .topbar-links a{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
+    color:var(--ink-muted);
+    transition:color .15s ease;
+  }
+  .topbar-links a:hover, .topbar-links a:focus-visible{color:var(--accent);}
+  .topbar-links [aria-current="page"]{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.18em;
     color:var(--ink);
   }
-  .breadcrumb a{color:var(--ink);transition:color .15s ease;}
-  .breadcrumb a:hover, .breadcrumb a:focus-visible{color:var(--accent);}
-  .crumb-sep{color:var(--ink-muted); font-weight:400;}
-  .breadcrumb [aria-current="page"]{color:var(--ink);}
+  @media (max-width:760px){
+    .topbar{
+      grid-template-columns:1fr;
+      justify-items:center;
+      text-align:center;
+    }
+    .topbar-home, .topbar-plates, .topbar-links{justify-self:center;}
+  }
   .page{
     max-width:680px;
     margin:0 auto;
@@ -113,9 +167,21 @@ SHARED_CSS = """
     font-size:1.05rem;
     color:var(--ink-muted);
     max-width:36em;
-    margin:0 0 2.5rem;
+    margin:0 0 1rem;
     line-height:1.5;
   }
+  .rss-link{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border-bottom:1px solid var(--accent-dim);
+    margin:0 0 2.5rem;
+    padding-bottom:.15rem;
+  }
+  .rss-link:hover, .rss-link:focus-visible{border-color:var(--accent);}
   .foot{
     display:flex;
     justify-content:space-between;
@@ -203,9 +269,21 @@ POST_CSS = """
   }
   .post-body ul, .post-body ol{margin:0 0 1.2rem; padding-left:1.4rem;}
   .post-body li{margin-bottom:.4rem;}
-  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim);}
+  .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
-  .post-body img{max-width:100%; height:auto; margin:1.5rem 0;}
+  .post-body img{
+    max-width:100%;
+    height:auto;
+    display:block;
+    margin:1.5rem auto;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-body hr{
+    border:0;
+    border-top:1px solid var(--line);
+    margin:2.2rem 0;
+  }
   .post-body pre{
     background:var(--ground-raised);
     border:1px solid var(--line);
@@ -213,6 +291,8 @@ POST_CSS = """
     overflow-x:auto;
     font-family:var(--mono);
     font-size:.85rem;
+    line-height:1.5;
+    margin:1.4rem 0;
   }
   .post-body code{
     font-family:var(--mono);
@@ -227,17 +307,56 @@ POST_CSS = """
     border-left:3px solid var(--accent-dim);
     color:var(--ink-muted);
   }
-  .back-to-blog{
-    display:inline-block;
-    margin-top:2.5rem;
+  .post-nav{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:start;
+    gap:1rem;
+    margin-top:3rem;
+    padding-top:1.5rem;
+    border-top:1px solid var(--line);
+  }
+  .post-nav-link{
+    display:flex;
+    flex-direction:column;
+    gap:.25rem;
+    min-width:0;
+    border-bottom:none !important;
+  }
+  .post-nav-prev{justify-self:start; text-align:left;}
+  .post-nav-blog{justify-self:center; text-align:center;}
+  .post-nav-next{justify-self:end; text-align:right;}
+  .post-nav-label{
     font-family:var(--mono);
-    font-size:.78rem;
-    letter-spacing:.02em;
+    font-size:.76rem;
+    letter-spacing:.04em;
     color:var(--accent);
     border-bottom:1px solid var(--accent-dim);
-    padding-bottom:.2rem;
+    padding-bottom:.15rem;
+    white-space:nowrap;
+    width:fit-content;
+    transition:border-color .15s ease;
   }
-  .back-to-blog:hover, .back-to-blog:focus-visible{border-color:var(--accent);}
+  .post-nav-next .post-nav-label{align-self:flex-end;}
+  .post-nav-blog .post-nav-label{align-self:center;}
+  .post-nav-link:hover .post-nav-label,
+  .post-nav-link:focus-visible .post-nav-label{border-color:var(--accent);}
+  .post-nav-title{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    line-height:1.3;
+    color:var(--ink-muted);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  @media (max-width:520px){
+    .post-nav{gap:.6rem;}
+    .post-nav-label{font-size:.7rem;}
+    .post-nav-title{display:none;}
+  }
 """
 
 MD = markdown.Markdown(extensions=["fenced_code", "tables", "smarty"])
@@ -273,10 +392,13 @@ def load_post(path: Path) -> dict:
     }
 
 
-def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, body: str) -> str:
-    return f"""<title>{title} — Eric Gitonga</title>
+def page_shell(title: str, description: str, is_index: bool, extra_css: str, body: str) -> str:
+    safe_title = html.escape(title, quote=True)
+    safe_desc = html.escape(description, quote=True)
+    blog_nav = '<span aria-current="page">Blog</span>' if is_index else '<a href="/blog">Blog</a>'
+    return f"""<title>{safe_title} — Eric Gitonga</title>
 {FONT_LINKS}
-<meta name="description" content="{description}">
+<meta name="description" content="{safe_desc}">
 
 <style>
 {SHARED_CSS}
@@ -284,8 +406,19 @@ def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, bo
 </style>
 
 <header class="topbar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-{breadcrumb}
+  <a class="topbar-home" href="/">ERIC GITONGA</a>
+  <nav class="topbar-plates" aria-label="Plates">
+      <a href="/dudus">Dudus</a>
+      <a href="/drops">Drops</a>
+      <a href="/daguerreotypes">Daguerreotypes</a>
+      <a href="/daubs">Daubs</a>
+      <a href="/diffs">Diffs</a>
+  </nav>
+  <nav class="topbar-links" aria-label="Site">
+      <a href="/#bio-modal">Bio</a>
+      {blog_nav}
+      <a href="https://shop.ericgitonga.com">Shop</a>
+      <a href="/#contact-modal">Contact</a>
   </nav>
 </header>
 
@@ -299,18 +432,15 @@ def page_shell(title: str, description: str, breadcrumb: str, extra_css: str, bo
 
 
 def render_index(posts: list[dict]) -> str:
-    breadcrumb = (
-        '    <a href="/">← ERIC GITONGA</a>\n'
-        '    <span class="crumb-sep" aria-hidden="true">/</span>\n'
-        '    <span aria-current="page">BLOG</span>'
-    )
     items = []
     for post in posts:
+        safe_title = html.escape(post["title"])
+        safe_excerpt = html.escape(post["excerpt"])
         items.append(
             '      <li class="post-item">\n'
             f'        <span class="post-date">{post["date"]:%d %b %Y}</span>\n'
-            f'        <h2 class="post-title"><a href="/blog/{post["slug"]}">{post["title"]}</a></h2>\n'
-            f'        <p class="post-excerpt">{post["excerpt"]}</p>\n'
+            f'        <h2 class="post-title"><a href="/blog/{post["slug"]}">{safe_title}</a></h2>\n'
+            f'        <p class="post-excerpt">{safe_excerpt}</p>\n'
             "      </li>"
         )
     body = (
@@ -318,58 +448,246 @@ def render_index(posts: list[dict]) -> str:
         "  <h1>Blog</h1>\n"
         '  <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus,'
         " in whatever combination a given post needs.</p>\n"
+        '  <a class="rss-link" href="/feed.xml">RSS Feed</a>\n'
         '  <ul class="post-list">\n' + "\n".join(items) + "\n  </ul>\n"
         "</div>"
     )
     return page_shell(
         "Blog",
         "Tech and art — software, photography, drawing, watercolour, and dudus.",
-        breadcrumb,
+        True,
         INDEX_CSS,
         body,
     )
 
 
-def render_post(post: dict) -> str:
-    breadcrumb = (
-        '    <a href="/">← ERIC GITONGA</a>\n'
-        '    <span class="crumb-sep" aria-hidden="true">/</span>\n'
-        '    <a href="/blog">BLOG</a>'
-    )
+def render_post(post: dict, prev_post: dict | None = None, next_post: dict | None = None) -> str:
+    safe_title = html.escape(post["title"])
+    body_html = re.sub(r"<img (?![^>]*loading=)", '<img loading="lazy" ', post["body_html"])
+    if prev_post is not None:
+        prev_html = (
+            f'    <a class="post-nav-link post-nav-prev" href="/blog/{prev_post["slug"]}">\n'
+            '      <span class="post-nav-label">← Previous</span>\n'
+            f'      <span class="post-nav-title">{html.escape(prev_post["title"])}</span>\n'
+            '    </a>'
+        )
+    else:
+        prev_html = '    <span aria-hidden="true"></span>'
+
+    if next_post is not None:
+        next_html = (
+            f'    <a class="post-nav-link post-nav-next" href="/blog/{next_post["slug"]}">\n'
+            '      <span class="post-nav-label">Next →</span>\n'
+            f'      <span class="post-nav-title">{html.escape(next_post["title"])}</span>\n'
+            '    </a>'
+        )
+    else:
+        next_html = '    <span aria-hidden="true"></span>'
+
     body = (
         '<div class="page">\n'
         f'  <p class="post-meta">{post["date"]:%d %b %Y}</p>\n'
-        f'  <h1>{post["title"]}</h1>\n'
-        f'  <div class="post-body">\n{post["body_html"]}\n  </div>\n'
-        '  <a class="back-to-blog" href="/blog">← Back to Blog</a>\n'
+        f"  <h1>{safe_title}</h1>\n"
+        f'  <div class="post-body">\n{body_html}\n  </div>\n'
+        '  <nav class="post-nav" aria-label="Post navigation">\n'
+        f"{prev_html}\n"
+        '    <a class="post-nav-link post-nav-blog" href="/blog">\n'
+        '      <span class="post-nav-label">↑ Back to Blog</span>\n'
+        '    </a>\n'
+        f"{next_html}\n"
+        '  </nav>\n'
         "</div>"
     )
-    return page_shell(post["title"], post["excerpt"], breadcrumb, POST_CSS, body)
+    return page_shell(post["title"], post["excerpt"], False, POST_CSS, body)
+
+
+def render_rss(posts: list[dict]) -> str:
+    # Deterministic lastBuildDate derived from the newest post so repeated builds are byte-identical
+    newest_date = posts[0]["date"]
+    build_rfc = email.utils.format_datetime(
+        dt.datetime.combine(newest_date, dt.time(12, 0), tzinfo=dt.timezone.utc)
+    )
+    items_xml = []
+    for post in posts:
+        url = f"{SITE_URL}/blog/{post['slug']}"
+        pub_dt = dt.datetime.combine(post["date"], dt.time(12, 0), tzinfo=dt.timezone.utc)
+        pub_rfc = email.utils.format_datetime(pub_dt)
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(post['title'])}</title>\n"
+            f"      <link>{xml_escape(url)}</link>\n"
+            f"      <guid isPermaLink=\"true\">{xml_escape(url)}</guid>\n"
+            f"      <pubDate>{pub_rfc}</pubDate>\n"
+            f"      <description>{xml_escape(post['excerpt'])}</description>\n"
+            "    </item>"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        "  <channel>\n"
+        "    <title>Eric Gitonga — Blog</title>\n"
+        f"    <link>{SITE_URL}/blog</link>\n"
+        "    <description>Tech and art — software, photography, drawing, watercolour, and dudus.</description>\n"
+        "    <language>en</language>\n"
+        f"    <lastBuildDate>{build_rfc}</lastBuildDate>\n"
+        f'    <atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>\n'
+        + "\n".join(items_xml)
+        + "\n  </channel>\n</rss>\n"
+    )
+
+
+def list_relative_files(base: Path, pattern: str = "*") -> dict[Path, Path]:
+    if not base.is_dir():
+        return {}
+    return {
+        p.relative_to(base): p
+        for p in sorted(base.rglob(pattern))
+        if p.is_file()
+    }
+
+
+def sync_markdown_and_assets(check_only: bool) -> list[str]:
+    """Sync canonical content/blog/*.md and public/assets/blog/** into apps/hub/."""
+    drifts: list[str] = []
+
+    # 1. Markdown posts: content/blog/*.md -> apps/hub/blog/posts/*.md
+    src_md = {p.name: p for p in sorted(CANONICAL_POSTS_DIR.glob("*.md"))}
+    dst_md = {p.name: p for p in sorted(POSTS_DIR.glob("*.md"))} if POSTS_DIR.is_dir() else {}
+
+    for name, src_path in src_md.items():
+        dst_path = POSTS_DIR / name
+        src_bytes = src_path.read_bytes()
+        if not dst_path.is_file() or dst_path.read_bytes() != src_bytes:
+            if check_only:
+                drifts.append(f"markdown out of sync: apps/hub/blog/posts/{name}")
+            else:
+                POSTS_DIR.mkdir(parents=True, exist_ok=True)
+                dst_path.write_bytes(src_bytes)
+                print(f"synced blog/posts/{name}")
+
+    for stale_name in sorted(set(dst_md) - set(src_md)):
+        if check_only:
+            drifts.append(f"stale markdown in hub: apps/hub/blog/posts/{stale_name}")
+        else:
+            dst_md[stale_name].unlink()
+            print(f"removed stale blog/posts/{stale_name}")
+
+    # 2. Blog assets: public/assets/blog/** -> apps/hub/assets/blog/**
+    src_assets = list_relative_files(CANONICAL_ASSETS_DIR)
+    dst_assets = list_relative_files(HUB_ASSETS_DIR)
+
+    for rel, src_path in src_assets.items():
+        dst_path = HUB_ASSETS_DIR / rel
+        if not dst_path.is_file() or dst_path.read_bytes() != src_path.read_bytes():
+            if check_only:
+                drifts.append(f"asset out of sync: apps/hub/assets/blog/{rel}")
+            else:
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_path, dst_path)
+                print(f"synced assets/blog/{rel}")
+
+    for stale_rel in sorted(set(dst_assets) - set(src_assets)):
+        if check_only:
+            drifts.append(f"stale asset in hub: apps/hub/assets/blog/{stale_rel}")
+        else:
+            stale_path = dst_assets[stale_rel]
+            stale_path.unlink()
+            print(f"removed stale assets/blog/{stale_rel}")
+            # Remove empty parent directories inside apps/hub/assets/blog
+            parent = stale_path.parent
+            while parent != HUB_ASSETS_DIR and parent.is_dir() and not any(parent.iterdir()):
+                parent.rmdir()
+                parent = parent.parent
+
+    return drifts
 
 
 def main() -> None:
-    OUT_DIR.mkdir(exist_ok=True)
-    md_files = sorted(POSTS_DIR.glob("*.md"))
+    parser = argparse.ArgumentParser(
+        description="Build or verify static hub blog pages, synced assets, and RSS feeds from content/blog."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify committed files match canonical content/blog and public/assets/blog without writing.",
+    )
+    args = parser.parse_args()
+
+    if not CANONICAL_POSTS_DIR.is_dir():
+        raise SystemExit(f"Canonical posts directory not found: {CANONICAL_POSTS_DIR}")
+
+    md_files = sorted(CANONICAL_POSTS_DIR.glob("*.md"))
     if not md_files:
-        raise SystemExit(f"No posts found in {POSTS_DIR}")
+        raise SystemExit(f"No posts found in {CANONICAL_POSTS_DIR}")
 
     posts = [load_post(p) for p in md_files]
-    posts.sort(key=lambda p: p["date"], reverse=True)
+    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
 
     slugs = [p["slug"] for p in posts]
     dupes = {s for s in slugs if slugs.count(s) > 1}
     if dupes:
         raise SystemExit(f"Duplicate slugs: {dupes}")
 
-    INDEX_PATH.write_text(render_index(posts), encoding="utf-8")
-    print(f"wrote {INDEX_PATH.relative_to(ROOT)}")
+    drifts = sync_markdown_and_assets(check_only=args.check)
 
-    for post in posts:
+    if not args.check:
+        OUT_DIR.mkdir(exist_ok=True)
+
+    # Render & write or verify blog.html
+    expected_index = render_index(posts)
+    if args.check:
+        if not INDEX_PATH.is_file() or INDEX_PATH.read_text(encoding="utf-8") != expected_index:
+            drifts.append("apps/hub/blog.html is out of date")
+    else:
+        INDEX_PATH.write_text(expected_index, encoding="utf-8")
+        print(f"wrote {INDEX_PATH.relative_to(ROOT)}")
+
+    # Render & write or verify each post HTML
+    expected_html_names = {f"{p['slug']}.html" for p in posts}
+    for i, post in enumerate(posts):
+        prev_post = posts[i + 1] if i + 1 < len(posts) else None
+        next_post = posts[i - 1] if i > 0 else None
         out_path = OUT_DIR / f"{post['slug']}.html"
-        out_path.write_text(render_post(post), encoding="utf-8")
-        print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
+        expected_post_html = render_post(post, prev_post, next_post)
+        if args.check:
+            if not out_path.is_file() or out_path.read_text(encoding="utf-8") != expected_post_html:
+                drifts.append(f"apps/hub/blog/{out_path.name} is out of date")
+        else:
+            out_path.write_text(expected_post_html, encoding="utf-8")
+            print(f"wrote {out_path.relative_to(ROOT)}  (from {post['source']})")
 
-    print(f"\n{len(posts)} post(s) built.")
+    # Detect or remove stale generated post HTML files
+    existing_htmls = {p.name: p for p in sorted(OUT_DIR.glob("*.html"))} if OUT_DIR.is_dir() else {}
+    for stale_html in sorted(set(existing_htmls) - expected_html_names):
+        if args.check:
+            drifts.append(f"stale HTML in hub: apps/hub/blog/{stale_html}")
+        else:
+            existing_htmls[stale_html].unlink()
+            print(f"removed stale blog/{stale_html}")
+
+    # Render & write or verify RSS feeds
+    rss_xml = render_rss(posts)
+    for feed_path, rel_label in (
+        (HUB_FEED_PATH, "apps/hub/feed.xml"),
+        (PUBLIC_FEED_PATH, "public/feed.xml"),
+    ):
+        if args.check:
+            if not feed_path.is_file() or feed_path.read_text(encoding="utf-8") != rss_xml:
+                drifts.append(f"{rel_label} is out of date")
+        elif feed_path.parent.is_dir():
+            feed_path.write_text(rss_xml, encoding="utf-8")
+            print(f"wrote {rel_label}")
+
+    if args.check:
+        if drifts:
+            print("Blog build check FAILED — drift detected:")
+            for d in drifts:
+                print(f"  - {d}")
+            raise SystemExit(1)
+        print(f"Blog build check PASSED: {len(posts)} post(s), synced assets, and RSS feeds match canonical source.")
+        return
+
+    print(f"\n{len(posts)} post(s) built deterministically + synced + RSS feeds generated.")
 
 
 if __name__ == "__main__":

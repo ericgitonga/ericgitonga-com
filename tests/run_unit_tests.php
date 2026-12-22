@@ -417,6 +417,204 @@ it('MarkdownParser strips javascript: protocols and active scripts (M04)', funct
     $scriptMd = "Hello <script>alert('xss')</script> world";
     $parsedScript = \EricGitonga\Services\MarkdownParser::renderHtml($scriptMd);
     assertTrue(!str_contains($parsedScript, '<script>'), 'Must strip script tags');
+
+    $iframeMd = "Before <iframe src=\"https://evil.example\"></iframe> after";
+    $parsedIframe = \EricGitonga\Services\MarkdownParser::renderHtml($iframeMd);
+    assertTrue(!str_contains($parsedIframe, '<iframe'), 'Must strip iframe tags');
+
+    $badImg = '![Evil](javascript:alert(1))';
+    $parsedBadImg = \EricGitonga\Services\MarkdownParser::renderHtml($badImg);
+    assertTrue(!str_contains($parsedBadImg, 'javascript:'), 'Must block unsafe image protocols');
+});
+
+it('MarkdownParser preserves fenced code blocks and renders images, lists, blockquotes, and hr', function () {
+    $md = <<<'MD'
+```python
+# A Python comment must NOT become an h1
+x = 2 * 3 * 4
+
+print(x)
+```
+
+![Sample photo](/assets/blog/sample/img-01.jpg)
+
+1. First item
+2. Second item
+
+> Line one
+> Line two
+
+---
+MD;
+    $html = MarkdownParser::renderHtml($md);
+    assertTrue(str_contains($html, '<pre><code class="language-python">'), 'Renders language class on code block');
+    assertTrue(str_contains($html, '# A Python comment must NOT become an h1'), 'Preserves # comment inside code block');
+    assertTrue(!str_contains($html, '<h1>'), 'Does not turn code comment into h1');
+    assertTrue(str_contains($html, 'x = 2 * 3 * 4'), 'Preserves asterisks inside code block');
+    assertTrue(!str_contains($html, '<em>'), 'Does not turn code multiplication into em');
+    assertTrue(str_contains($html, '<figure class="post-figure"><img src="/assets/blog/sample/img-01.jpg" alt="Sample photo" loading="lazy"></figure>'), 'Renders figure image');
+    assertTrue(str_contains($html, '<ol><li>First item</li><li>Second item</li></ol>'), 'Renders ordered list');
+    assertTrue(str_contains($html, '<blockquote><p>Line one<br>Line two</p></blockquote>'), 'Groups consecutive blockquote lines');
+    assertTrue(str_contains($html, '<hr>'), 'Renders horizontal rule');
+});
+
+it('BlogService matches canonical source posts with self-hosted images and zero Substack remnants', function () {
+    $root = dirname(__DIR__);
+    $canonicalDir = $root . '/content/blog';
+    $hubPostsDir = $root . '/apps/hub/blog/posts';
+    $canonicalFiles = glob($canonicalDir . '/*.md') ?: [];
+    sort($canonicalFiles);
+    assertTrue(count($canonicalFiles) >= 1, 'Expected at least 1 canonical markdown post');
+
+    // Derive expected slugs and files dynamically from canonical source (no hardcoded counts)
+    $expectedSlugs = [];
+    $expectedFiles = [];
+    foreach ($canonicalFiles as $file) {
+        $parsed = MarkdownParser::parse((string)file_get_contents($file));
+        $slug = $parsed['meta']['slug'] ?? pathinfo($file, PATHINFO_FILENAME);
+        $expectedSlugs[] = $slug;
+        $expectedFiles[basename($file)] = $file;
+    }
+    assertEquals(count($expectedSlugs), count(array_unique($expectedSlugs)), 'Canonical slugs must be unique');
+
+    // Verify hub markdown mirror matches canonical source byte-for-byte with no stale files
+    $hubFiles = glob($hubPostsDir . '/*.md') ?: [];
+    $hubMap = [];
+    foreach ($hubFiles as $hf) {
+        $hubMap[basename($hf)] = $hf;
+    }
+    assertEquals(array_keys($expectedFiles), array_keys($hubMap), 'Hub markdown mirror filenames must match content/blog/');
+    foreach ($expectedFiles as $name => $canonPath) {
+        assertEquals(
+            file_get_contents($canonPath),
+            file_get_contents($hubMap[$name]),
+            "Hub mirror out of sync for {$name}"
+        );
+    }
+
+    $posts = BlogService::getAllPosts();
+    $actualSlugs = array_column($posts, 'slug');
+    $sortedExpected = $expectedSlugs;
+    $sortedActual = $actualSlugs;
+    sort($sortedExpected);
+    sort($sortedActual);
+    assertEquals($sortedExpected, $sortedActual, 'BlogService slugs must match canonical source slugs');
+
+    // Verify newest-first ordering
+    for ($i = 0; $i < count($posts) - 1; $i++) {
+        assertTrue($posts[$i]['date'] >= $posts[$i + 1]['date'], 'Posts must be sorted newest-first');
+    }
+
+    assertTrue(!is_dir($root . '/public/blog'), 'public/blog/ directory must NOT exist (Apache .htaccess collision)');
+
+    foreach ($posts as $p) {
+        assertTrue(!empty($p['title']), "Post {$p['slug']} must have title");
+        assertTrue(!empty($p['date']), "Post {$p['slug']} must have date");
+        assertTrue(!empty($p['excerpt']), "Post {$p['slug']} must have excerpt");
+        assertTrue(!empty($p['body_html']), "Post {$p['slug']} must have body_html");
+        assertTrue(is_file($root . '/apps/hub/blog/' . $p['slug'] . '.html'), "Missing generated hub HTML for {$p['slug']}");
+
+        // Zero Substack CDN hotlinks, CTA buttons, or leftover parser tokens
+        $html = $p['body_html'];
+        assertTrue(!str_contains($html, 'MDTOKEN_'), "Post {$p['slug']} must not contain unrestored MDTOKEN");
+        assertTrue(!str_contains($html, 'substackcdn.com'), "Post {$p['slug']} must not hotlink substackcdn.com");
+        assertTrue(!str_contains($html, 'bucketeer-'), "Post {$p['slug']} must not hotlink bucketeer S3");
+        assertTrue(!str_contains($html, 'substack-post-media'), "Post {$p['slug']} must not hotlink substack-post-media");
+        assertTrue(!str_contains($html, 'Subscribe now'), "Post {$p['slug']} must not contain Subscribe now CTA");
+        assertTrue(!str_contains($html, 'Leave a comment'), "Post {$p['slug']} must not contain Leave a comment CTA");
+
+        // Every local /assets/blog/... image must exist on BOTH public/ and apps/hub/
+        if (preg_match_all('#src="(/assets/blog/[^"]+)"#', $html, $matches)) {
+            foreach ($matches[1] as $imgPath) {
+                assertTrue(is_file($root . '/public' . $imgPath), "Missing public image: {$imgPath}");
+                assertTrue(is_file($root . '/apps/hub' . $imgPath), "Missing hub image: {$imgPath}");
+            }
+        }
+    }
+});
+
+it('RSS feeds are byte-identical and contain the exact canonical post URLs', function () {
+    $root = dirname(__DIR__);
+    $expectedLinks = array_map(
+        static fn($p) => 'https://ericgitonga.com/blog/' . $p['slug'],
+        BlogService::getAllPosts()
+    );
+    sort($expectedLinks);
+
+    $pubFeed = $root . '/public/feed.xml';
+    $hubFeed = $root . '/apps/hub/feed.xml';
+    assertTrue(is_file($pubFeed), "Missing RSS feed: {$pubFeed}");
+    assertTrue(is_file($hubFeed), "Missing RSS feed: {$hubFeed}");
+    assertEquals(file_get_contents($pubFeed), file_get_contents($hubFeed), 'public/feed.xml and apps/hub/feed.xml must match byte-for-byte');
+
+    foreach ([$pubFeed, $hubFeed] as $feedPath) {
+        $xml = simplexml_load_file($feedPath);
+        assertTrue($xml !== false, "Invalid XML in {$feedPath}");
+        $links = [];
+        foreach ($xml->channel->item as $item) {
+            $links[] = (string)$item->link;
+        }
+        sort($links);
+        assertEquals($expectedLinks, $links, "RSS links in {$feedPath} must match canonical posts");
+    }
+});
+
+it('BlogService::getAdjacentPosts and post view render 3-column bottom navigation', function () {
+    $posts = BlogService::getAllPosts();
+    assertTrue(count($posts) >= 3, 'Need at least 3 posts to verify adjacent navigation');
+
+    $newestSlug = $posts[0]['slug'];
+    $secondSlug = $posts[1]['slug'];
+    $midSlug = $posts[intdiv(count($posts), 2)]['slug'];
+    $oldestSlug = $posts[count($posts) - 1]['slug'];
+
+    // Newest post: no Next, Previous = second newest
+    $newest = BlogService::getAdjacentPosts($newestSlug);
+    assertEquals(null, $newest['next'], 'Newest post must have no Next');
+    assertTrue($newest['prev'] !== null, 'Newest post must have a Previous');
+    assertEquals($secondSlug, $newest['prev']['slug']);
+
+    // Middle post: both Previous (older) and Next (newer)
+    $mid = BlogService::getAdjacentPosts($midSlug);
+    assertTrue($mid['prev'] !== null, 'Middle post must have a Previous');
+    assertTrue($mid['next'] !== null, 'Middle post must have a Next');
+    assertTrue($mid['prev']['date'] <= $mid['next']['date'], 'Previous must be older than Next');
+
+    // Oldest post: no Previous, Next exists
+    $oldest = BlogService::getAdjacentPosts($oldestSlug);
+    assertEquals(null, $oldest['prev'], 'Oldest post must have no Previous');
+    assertTrue($oldest['next'] !== null, 'Oldest post must have a Next');
+
+    // Rendered middle post view includes all three nav controls
+    $ctrl = new \EricGitonga\Controllers\BlogController();
+    ob_start();
+    $ctrl->post(['slug' => $midSlug]);
+    $rendered = ob_get_clean();
+    assertTrue(str_contains($rendered, '← Previous'), 'Renders ← Previous');
+    assertTrue(str_contains($rendered, '↑ Back to Blog'), 'Renders ↑ Back to Blog');
+    assertTrue(str_contains($rendered, 'Next →'), 'Renders Next →');
+});
+
+it('Shared release version is synchronized across root VERSION, CHANGELOG.md, and apps/dudus manifests', function () {
+    $root = dirname(__DIR__);
+    $rootVersion = trim((string)file_get_contents($root . '/VERSION'));
+    assertTrue($rootVersion !== '', 'Root VERSION must be non-empty');
+
+    $changelog = (string)file_get_contents($root . '/CHANGELOG.md');
+    assertTrue(
+        (bool)preg_match('/^## \[' . preg_quote($rootVersion, '/') . '\]/m', $changelog),
+        "CHANGELOG.md must contain heading for v{$rootVersion}"
+    );
+
+    $dudusVersion = trim((string)file_get_contents($root . '/apps/dudus/VERSION'));
+    assertEquals($rootVersion, $dudusVersion, 'apps/dudus/VERSION must match root VERSION');
+
+    $dudusPkg = json_decode((string)file_get_contents($root . '/apps/dudus/package.json'), true);
+    assertEquals($rootVersion, $dudusPkg['version'] ?? null, 'apps/dudus/package.json version must match root VERSION');
+
+    $dudusLock = json_decode((string)file_get_contents($root . '/apps/dudus/package-lock.json'), true);
+    assertEquals($rootVersion, $dudusLock['version'] ?? null, 'apps/dudus/package-lock.json root version must match root VERSION');
+    assertEquals($rootVersion, $dudusLock['packages']['']['version'] ?? null, 'apps/dudus/package-lock.json packages[""] version must match root VERSION');
 });
 
 it('Database schema initializes orders table and stores order atomically', function () {

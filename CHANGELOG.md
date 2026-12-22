@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.7.4] - 2026-12-22
+
+### Security
+- Added `.github/dependabot.yml` monitoring `github-actions`, `npm` (`/apps/dudus`, `/apps/hub`), and `pip` (`/apps/dudus/tools/dudu-intake`) weekly (closes #37).
+- Added `.github/workflows/dependency-audit.yml` (SHA-pinned actions, `permissions: contents: read`, PR/weekly/manual triggers) running `npm audit --audit-level=high` across `apps/dudus` and `apps/hub` and `pip-audit` on `dudu-intake` (closes #37).
+- Patched all 4 Critical and 11 High fixed CVEs detected by `grype` across `apps/dudus` (`next`, `eslint-config-next`, `sharp`, `source-map-js`, `cross-spawn`, `vite`, `brace-expansion`, `zod`) and `apps/hub` (`sharp`, `basic-ftp`, and `zod` override `^4.6.6`), bringing both `npm audit` and `grype --only-fixed --fail-on high` to **0** vulnerabilities (closes #39).
+
 ## [0.7.3] - 2026-12-16
 
 ### Added

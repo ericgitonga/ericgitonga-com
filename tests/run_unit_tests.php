@@ -533,6 +533,7 @@ it('BlogService matches canonical source posts with self-hosted images and zero 
         assertTrue(!empty($p['title']), "Post {$p['slug']} must have title");
         assertTrue(!empty($p['date']), "Post {$p['slug']} must have date");
         assertTrue(!empty($p['excerpt']), "Post {$p['slug']} must have excerpt");
+        assertTrue(!empty($p['image']) && str_starts_with($p['image'], '/assets/blog/'), "Post {$p['slug']} must expose local featured image");
         assertTrue(!empty($p['body_html']), "Post {$p['slug']} must have body_html");
         assertTrue(is_file($root . '/apps/hub/blog/' . $p['slug'] . '.html'), "Missing generated hub HTML for {$p['slug']}");
 
@@ -982,6 +983,10 @@ it('BlogController renders double opt-in subscribe form on index and posts and f
     $indexHtml = ob_get_clean();
     assertTrue(str_contains($indexHtml, '<h1>Tech &amp; Art with Eric</h1>'), 'Blog index renders Tech & Art with Eric heading');
     assertTrue(str_contains($indexHtml, '<title>Tech &amp; Art with Eric</title>'), 'Blog index uses Tech & Art with Eric page title');
+    assertTrue(str_contains($indexHtml, 'class="post-featured"'), 'Blog index renders featured hero post');
+    assertTrue(str_contains($indexHtml, '/assets/blog/welcome/img-01.jpg'), 'Blog index displays newest post featured image');
+    assertTrue(str_contains($indexHtml, 'class="post-grid"'), 'Blog index renders 2-column grid for subsequent posts');
+    assertTrue(str_contains($indexHtml, 'class="post-thumb"'), 'Blog index renders thumbnails next to subsequent post titles');
     assertTrue(str_contains($indexHtml, 'action="/api/blog/subscribe"'), 'Blog index contains subscribe form');
     assertTrue(preg_match('/<section class="blog-subscribe".*?<\/section>/s', $indexHtml, $subMatch) === 1, 'Blog index renders subscribe section');
     $subscribeBoxHtml = $subMatch[0];

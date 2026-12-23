@@ -21,11 +21,29 @@ final class BlogService
             $meta = $parsed['meta'];
             $slug = $meta['slug'] ?? pathinfo($file, PATHINFO_FILENAME);
             $date = $meta['date'] ?? date('Y-m-d', filemtime($file));
+            $title = $meta['title'] ?? ucfirst(str_replace('-', ' ', $slug));
+
+            $image = isset($meta['image']) && trim((string)$meta['image']) !== '' ? trim((string)$meta['image']) : null;
+            $imageAlt = isset($meta['image_alt']) && trim((string)$meta['image_alt']) !== '' ? trim((string)$meta['image_alt']) : '';
+            if (preg_match('/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/i', $parsed['html'], $imgMatch)) {
+                if ($image === null) {
+                    $image = html_entity_decode($imgMatch[1], ENT_QUOTES, 'UTF-8');
+                }
+                if ($imageAlt === '' && preg_match('/\balt="([^"]*)"/i', $imgMatch[0], $altMatch)) {
+                    $imageAlt = html_entity_decode($altMatch[1], ENT_QUOTES, 'UTF-8');
+                }
+            }
+            if ($imageAlt === '') {
+                $imageAlt = $title;
+            }
+
             $posts[] = [
                 'slug' => $slug,
-                'title' => $meta['title'] ?? ucfirst(str_replace('-', ' ', $slug)),
+                'title' => $title,
                 'date' => $date,
                 'excerpt' => $meta['excerpt'] ?? '',
+                'image' => $image,
+                'image_alt' => $imageAlt,
                 'body_html' => $parsed['html'],
                 'file' => basename($file),
             ];

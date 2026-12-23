@@ -458,10 +458,10 @@ MD;
     assertTrue(str_contains($html, '<hr>'), 'Renders horizontal rule');
 
     // Standalone image + italic caption pairs into semantic <figure><figcaption>
-    $capMd = "![Spittlebug](/assets/blog/welcome/img-01.jpg)\n\n*Adult spittlebug howdy! by Eric Gitonga*";
+    $capMd = "![Spittlebug](/assets/blog/welcome/img-01.jpg)\n\n*Adult spittlebug howdy! Photograph by Eric Gitonga*";
     $capHtml = MarkdownParser::renderHtml($capMd);
     assertTrue(
-        str_contains($capHtml, '<figure class="post-figure"><img src="/assets/blog/welcome/img-01.jpg" alt="Spittlebug" loading="lazy"><figcaption><em>Adult spittlebug howdy! by Eric Gitonga</em></figcaption></figure>'),
+        str_contains($capHtml, '<figure class="post-figure"><img src="/assets/blog/welcome/img-01.jpg" alt="Spittlebug" loading="lazy"><figcaption><em>Adult spittlebug howdy! Photograph by Eric Gitonga</em></figcaption></figure>'),
         'Pairs standalone italic line into centered figcaption'
     );
 
@@ -476,7 +476,7 @@ MD;
     ob_start();
     $ctrl->post(['slug' => 'welcome']);
     $welcomeHtml = ob_get_clean();
-    assertTrue(str_contains($welcomeHtml, '<figcaption><em>Adult spittlebug howdy! by Eric Gitonga</em></figcaption>'), 'Welcome post renders italic figcaption');
+    assertTrue(str_contains($welcomeHtml, '<figcaption><em>Adult spittlebug howdy! Photograph by Eric Gitonga</em></figcaption>'), 'Welcome post renders italic figcaption');
     assertTrue(str_contains($welcomeHtml, 'text-align: center;'), 'Blog post CSS centers figcaption');
 });
 

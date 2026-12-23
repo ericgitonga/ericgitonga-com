@@ -169,13 +169,30 @@ final class MarkdownParser
                 continue;
             }
 
-            // Standalone image line -> semantic <figure>
+            // Standalone image line -> semantic <figure> (with optional centred italic caption)
             if (preg_match('/^!\[((?:\\\\\]|[^\]])*)\]\(([^)\s]+)\)$/', $trimmed, $im)) {
                 $alt = htmlspecialchars(str_replace(['\[', '\]'], ['[', ']'], $im[1]), ENT_QUOTES, 'UTF-8');
                 $rawUrl = trim($im[2]);
+                $captionHtml = '';
+
+                // Look ahead past blank lines for a single-line standalone italic caption
+                $nextIdx = $i + 1;
+                while ($nextIdx < $count && trim($lines[$nextIdx]) === '') {
+                    $nextIdx++;
+                }
+                if ($nextIdx < $count) {
+                    $nextTrim = trim($lines[$nextIdx]);
+                    $afterNextIsBlank = ($nextIdx + 1 >= $count) || trim($lines[$nextIdx + 1]) === '';
+                    if ($afterNextIsBlank && preg_match('/^\*(?!\*)(.+?)\*+$/', $nextTrim, $cm)) {
+                        $captionInner = rtrim($cm[1], '*');
+                        $captionHtml = '<figcaption><em>' . $formatInline($captionInner) . '</em></figcaption>';
+                        $i = $nextIdx;
+                    }
+                }
+
                 if (self::isSafeUrl($rawUrl, true)) {
                     $url = htmlspecialchars($rawUrl, ENT_QUOTES, 'UTF-8');
-                    $blocks[] = "<figure class=\"post-figure\"><img src=\"{$url}\" alt=\"{$alt}\" loading=\"lazy\"></figure>";
+                    $blocks[] = "<figure class=\"post-figure\"><img src=\"{$url}\" alt=\"{$alt}\" loading=\"lazy\">{$captionHtml}</figure>";
                 } elseif ($alt !== '') {
                     $blocks[] = "<p>{$alt}</p>";
                 }

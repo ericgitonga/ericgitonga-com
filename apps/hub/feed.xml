@@ -8,11 +8,11 @@
     <lastBuildDate>Fri, 11 Sep 2026 12:00:00 +0000</lastBuildDate>
     <atom:link href="https://ericgitonga.com/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
-      <title>Welcome to the in-house blog</title>
+      <title>Welcome</title>
       <link>https://ericgitonga.com/blog/welcome</link>
       <guid isPermaLink="true">https://ericgitonga.com/blog/welcome</guid>
       <pubDate>Fri, 11 Sep 2026 12:00:00 +0000</pubDate>
-      <description>Why this blog moved off Substack and onto ericgitonga.com/blog, and what's now here.</description>
+      <description>Tech, art, photography, and dudus — what I work on, and what I write about here.</description>
     </item>
     <item>
       <title>Prompting Like A Boss!</title>

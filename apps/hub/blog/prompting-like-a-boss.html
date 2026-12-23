@@ -191,6 +191,7 @@
   .post-body li{margin-bottom:.4rem;}
   .post-body a{color:var(--accent); border-bottom:1px solid var(--accent-dim); word-break:break-word;}
   .post-body a:hover, .post-body a:focus-visible{border-color:var(--accent);}
+  .post-body figure.post-figure{margin:1.75rem 0;}
   .post-body img{
     max-width:100%;
     height:auto;
@@ -198,6 +199,15 @@
     margin:1.5rem auto;
     border:1px solid var(--line);
     background:var(--ground-raised);
+  }
+  .post-body figure.post-figure img{margin:0 auto;}
+  .post-body figcaption{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:.92rem;
+    color:var(--ink-muted);
+    margin-top:.55rem;
+    text-align:center;
   }
   .post-body hr{
     border:0;
@@ -301,8 +311,7 @@
   <p class="post-meta">09 May 2025</p>
   <h1>Prompting Like A Boss!</h1>
   <div class="post-body">
-<p><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/prompting-like-a-boss/img-01.jpg" /></p>
-<p><em>Photograph by Eric Gitonga</em></p>
+<figure class="post-figure"><img loading="lazy" alt="Photograph by Eric Gitonga" src="/assets/blog/prompting-like-a-boss/img-01.jpg" /><figcaption><em>Photograph by Eric Gitonga</em></figcaption></figure>
 <p>Have you ever found yourself in a lengthy back-and-forth conversation with an AI assistant, gradually refining your request through multiple iterations? I recently had an experience that completely changed how I approach prompting AI assistants like <a href="https://claude.ai/">Claude</a>, and I&rsquo;m excited to share this discovery with you.</p>
 <h3>The Problem: Mislabeled Media Files</h3>
 <p>My journey began with a simple annoyance many of us have encountered. I clicked on what I thought was a video file (with an <code>.mp4</code> extension), only to discover it was actually an audio file incorrectly labeled. This got me thinking: wouldn&rsquo;t it be helpful to have a utility that sorts files based on their actual content rather than their potentially misleading file extensions?</p>
@@ -426,7 +435,7 @@
     </a>
     <a class="post-nav-link post-nav-next" href="/blog/welcome">
       <span class="post-nav-label">Next →</span>
-      <span class="post-nav-title">Welcome to the in-house blog</span>
+      <span class="post-nav-title">Welcome</span>
     </a>
   </nav>
 </div>

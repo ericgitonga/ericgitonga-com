@@ -131,6 +131,14 @@ $nextPost = $nextPost ?? null;
     padding-top: 1.5rem;
     border-top: 1px solid var(--line);
   }
+  .post-nav-top {
+    margin-top: 0;
+    margin-bottom: 2rem;
+    padding-top: 0;
+    padding-bottom: 1.25rem;
+    border-top: none;
+    border-bottom: 1px solid var(--line);
+  }
   .post-nav-link {
     display: flex;
     flex-direction: column;
@@ -173,23 +181,10 @@ $nextPost = $nextPost ?? null;
   }
 </style>
 
-<div class="post-page">
-  <div class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/blog">← BLOG</a>
-    <span class="crumb-sep">/</span>
-    <span aria-current="page"><?= htmlspecialchars($post['slug'], ENT_QUOTES, 'UTF-8') ?></span>
-  </div>
-
-  <p class="post-meta"><?= date('d M Y', strtotime($post['date'])) ?></p>
-  <h1><?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?></h1>
-
-  <div class="post-body">
-    <?= $post['body_html'] ?>
-  </div>
-
-  <?php require __DIR__ . '/_subscribe.php'; ?>
-
-  <nav class="post-nav" aria-label="Post navigation">
+<?php
+$renderPostNav = static function (string $extraClass, string $ariaLabel) use ($prevPost, $nextPost): void {
+?>
+  <nav class="post-nav<?= $extraClass ?>" aria-label="<?= htmlspecialchars($ariaLabel, ENT_QUOTES, 'UTF-8') ?>">
     <?php if ($prevPost !== null): ?>
       <a class="post-nav-link post-nav-prev" href="/blog/<?= htmlspecialchars($prevPost['slug'], ENT_QUOTES, 'UTF-8') ?>">
         <span class="post-nav-label">← Previous</span>
@@ -212,4 +207,21 @@ $nextPost = $nextPost ?? null;
       <span aria-hidden="true"></span>
     <?php endif; ?>
   </nav>
+<?php
+};
+?>
+
+<div class="post-page">
+  <?php $renderPostNav(' post-nav-top', 'Top post navigation'); ?>
+
+  <p class="post-meta"><?= date('d M Y', strtotime($post['date'])) ?></p>
+  <h1><?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?></h1>
+
+  <div class="post-body">
+    <?= $post['body_html'] ?>
+  </div>
+
+  <?php require __DIR__ . '/_subscribe.php'; ?>
+
+  <?php $renderPostNav('', 'Post navigation'); ?>
 </div>

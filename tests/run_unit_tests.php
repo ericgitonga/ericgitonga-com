@@ -613,9 +613,11 @@ it('BlogService::getAdjacentPosts and post view render 3-column bottom navigatio
     ob_start();
     $ctrl->post(['slug' => $midSlug]);
     $rendered = ob_get_clean();
-    assertTrue(str_contains($rendered, '← Previous'), 'Renders ← Previous');
-    assertTrue(str_contains($rendered, '↑ Back to Blog'), 'Renders ↑ Back to Blog');
-    assertTrue(str_contains($rendered, 'Next →'), 'Renders Next →');
+    assertTrue(str_contains($rendered, 'post-nav-top'), 'Renders top post navigation');
+    assertEquals(2, substr_count($rendered, '← Previous'), 'Renders ← Previous at top and bottom');
+    assertEquals(2, substr_count($rendered, '↑ Back to Blog'), 'Renders ↑ Back to Blog at top and bottom');
+    assertEquals(2, substr_count($rendered, 'Next →'), 'Renders Next → at top and bottom');
+    assertTrue(!str_contains($rendered, 'class="breadcrumb"'), 'Replaces top breadcrumb with 3-column post nav');
 });
 
 it('Shared release version is synchronized across root VERSION, CHANGELOG.md, and apps/dudus manifests', function () {

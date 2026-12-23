@@ -417,6 +417,7 @@ POST_CSS = """
     border-bottom:none !important;
   }
   .post-nav-prev{justify-self:start; text-align:left;}
+  .post-nav-top{margin-top:0; margin-bottom:2rem; padding-top:0; padding-bottom:1.25rem; border-top:none; border-bottom:1px solid var(--line);}
   .post-nav-blog{justify-self:center; text-align:center;}
   .post-nav-next{justify-self:end; text-align:right;}
   .post-nav-label{
@@ -646,17 +647,23 @@ def render_post(post: dict, prev_post: dict | None = None, next_post: dict | Non
     else:
         next_html = '    <span aria-hidden="true"></span>'
 
-    body = (
-        '<div class="page">\n'
-        f'  <p class="post-meta">{post["date"]:%d %b %Y}</p>\n'
-        f"  <h1>{safe_title}</h1>\n"
-        f'  <div class="post-body">\n{body_html}\n  </div>\n'
-        '  <nav class="post-nav" aria-label="Post navigation">\n'
+    nav_inner = (
         f"{prev_html}\n"
         '    <a class="post-nav-link post-nav-blog" href="/blog">\n'
         '      <span class="post-nav-label">↑ Back to Blog</span>\n'
         '    </a>\n'
         f"{next_html}\n"
+    )
+    body = (
+        '<div class="page">\n'
+        '  <nav class="post-nav post-nav-top" aria-label="Top post navigation">\n'
+        f"{nav_inner}"
+        '  </nav>\n'
+        f'  <p class="post-meta">{post["date"]:%d %b %Y}</p>\n'
+        f"  <h1>{safe_title}</h1>\n"
+        f'  <div class="post-body">\n{body_html}\n  </div>\n'
+        '  <nav class="post-nav" aria-label="Post navigation">\n'
+        f"{nav_inner}"
         '  </nav>\n'
         "</div>"
     )

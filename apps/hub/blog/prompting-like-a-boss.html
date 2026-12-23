@@ -254,6 +254,7 @@
     border-bottom:none !important;
   }
   .post-nav-prev{justify-self:start; text-align:left;}
+  .post-nav-top{margin-top:0; margin-bottom:2rem; padding-top:0; padding-bottom:1.25rem; border-top:none; border-bottom:1px solid var(--line);}
   .post-nav-blog{justify-self:center; text-align:center;}
   .post-nav-next{justify-self:end; text-align:right;}
   .post-nav-label{
@@ -308,6 +309,19 @@
 </header>
 
 <div class="page">
+  <nav class="post-nav post-nav-top" aria-label="Top post navigation">
+    <a class="post-nav-link post-nav-prev" href="/blog/converting-from-csv-to-shp-in-r">
+      <span class="post-nav-label">← Previous</span>
+      <span class="post-nav-title">Converting From CSV to SHP in R.</span>
+    </a>
+    <a class="post-nav-link post-nav-blog" href="/blog">
+      <span class="post-nav-label">↑ Back to Blog</span>
+    </a>
+    <a class="post-nav-link post-nav-next" href="/blog/welcome">
+      <span class="post-nav-label">Next →</span>
+      <span class="post-nav-title">Welcome</span>
+    </a>
+  </nav>
   <p class="post-meta">09 May 2025</p>
   <h1>Prompting Like A Boss!</h1>
   <div class="post-body">

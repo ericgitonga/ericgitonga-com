@@ -157,19 +157,14 @@
   }
 
 
-  .post-list{
-    list-style:none;
-    margin:0;
-    padding:0;
-    display:flex;
-    flex-direction:column;
-    gap:1.4rem;
+  .page{max-width:1040px;}
+  .blog-header{
+    text-align:center;
+    max-width:640px;
+    margin:0 auto 2.75rem;
   }
-  .post-item{
-    padding-bottom:1.4rem;
-    border-bottom:1px solid var(--line);
-  }
-  .post-item:last-child{border-bottom:none;}
+  .intro{margin:0 auto 1rem;}
+  .rss-link{margin:0;}
   .post-date{
     display:block;
     font-family:var(--mono);
@@ -177,23 +172,111 @@
     letter-spacing:.1em;
     text-transform:uppercase;
     color:var(--ink-muted);
-    margin-bottom:.4rem;
+    margin-bottom:.35rem;
   }
+  .post-featured{
+    max-width:720px;
+    margin:0 auto 3rem;
+    padding-bottom:2.5rem;
+    border-bottom:1px solid var(--line);
+    text-align:center;
+  }
+  .post-featured-img-wrap{
+    display:block;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-featured-img{
+    width:100%;
+    aspect-ratio:3 / 2;
+    object-fit:cover;
+    display:block;
+    transition:transform .35s ease;
+  }
+  .post-featured:hover .post-featured-img{transform:scale(1.015);}
+  .post-featured-title{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(1.75rem,3.5vw,2.3rem);
+    line-height:1.15;
+    margin:0 0 .55rem;
+    text-wrap:balance;
+  }
+  .post-featured-title a{transition:color .15s ease;}
+  .post-featured:hover .post-featured-title a, .post-featured-title a:focus-visible{color:var(--accent);}
+  .post-featured .post-excerpt{
+    font-family:var(--serif);
+    font-size:1.05rem;
+    color:var(--ink-muted);
+    margin:0 auto;
+    max-width:38em;
+    line-height:1.5;
+  }
+  .post-grid{
+    list-style:none;
+    margin:0 auto;
+    padding:0;
+    max-width:980px;
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:1.75rem 2.25rem;
+  }
+  .post-card{
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) 124px;
+    gap:1rem;
+    align-items:start;
+    padding-bottom:1.5rem;
+    border-bottom:1px solid var(--line);
+  }
+  .post-card.no-thumb{grid-template-columns:1fr;}
+  .post-card-text{min-width:0;}
   .post-title{
     font-family:var(--serif);
     font-style:italic;
     font-weight:500;
-    font-size:1.5rem;
-    margin:0 0 .4rem;
+    font-size:1.25rem;
+    line-height:1.25;
+    margin:0 0 .35rem;
   }
   .post-title a{transition:color .15s ease;}
-  .post-item:hover .post-title a, .post-title a:focus-visible{color:var(--accent);}
-  .post-excerpt{
+  .post-card:hover .post-title a, .post-title a:focus-visible{color:var(--accent);}
+  .post-card .post-excerpt{
     font-family:var(--serif);
-    font-size:.98rem;
+    font-size:.92rem;
     color:var(--ink-muted);
     margin:0;
-    line-height:1.5;
+    line-height:1.45;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .post-thumb-link{
+    display:block;
+    overflow:hidden;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-thumb{
+    width:124px;
+    aspect-ratio:3 / 2;
+    object-fit:cover;
+    display:block;
+    transition:transform .3s ease;
+  }
+  .post-card:hover .post-thumb{transform:scale(1.03);}
+  @media (max-width:760px){
+    .post-grid{grid-template-columns:1fr; gap:1.5rem;}
+    .post-card{grid-template-columns:minmax(0, 1fr) 104px; gap:.85rem;}
+    .post-thumb{width:104px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .post-featured-img, .post-thumb{transition:none;}
+    .post-featured:hover .post-featured-img, .post-card:hover .post-thumb{transform:none;}
   }
 
 </style>
@@ -216,85 +299,132 @@
 </header>
 
 <div class="page">
-  <h1>Tech &amp; Art with Eric</h1>
-  <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus, in whatever combination a given post needs.</p>
-  <a class="rss-link" href="/feed.xml">RSS Feed</a>
-  <ul class="post-list">
-      <li class="post-item">
-        <span class="post-date">11 Sep 2026</span>
-        <h2 class="post-title"><a href="/blog/welcome">Welcome</a></h2>
-        <p class="post-excerpt">Tech, art, photography, and dudus — what I work on, and what I write about here.</p>
-      </li>
-      <li class="post-item">
+  <header class="blog-header">
+    <h1>Tech &amp; Art with Eric</h1>
+    <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus, in whatever combination a given post needs.</p>
+    <a class="rss-link" href="/feed.xml">RSS Feed</a>
+  </header>
+  <article class="post-featured">
+    <a class="post-featured-img-wrap" href="/blog/welcome">
+      <img class="post-featured-img" src="/assets/blog/welcome/img-01.jpg" alt="Adult spittlebug howdy! Photograph by Eric Gitonga" fetchpriority="high">
+    </a>
+    <span class="post-date">11 Sep 2026</span>
+    <h2 class="post-featured-title"><a href="/blog/welcome">Welcome</a></h2>
+    <p class="post-excerpt">Tech, art, photography, and dudus — what I work on, and what I write about here.</p>
+  </article>
+  <ul class="post-grid">
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">09 May 2025</span>
         <h2 class="post-title"><a href="/blog/prompting-like-a-boss">Prompting Like A Boss!</a></h2>
         <p class="post-excerpt">From Messy Process to Efficient Development: How Claude Helped Improve My Prompting</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/prompting-like-a-boss" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/prompting-like-a-boss/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">03 Aug 2022</span>
         <h2 class="post-title"><a href="/blog/converting-from-csv-to-shp-in-r">Converting From CSV to SHP in R.</a></h2>
         <p class="post-excerpt">As I was going through a tutorial on doing geospatial data analysis in R, I came across a situation where I had collected my own data, and I needed to convert the CSV file into a SHP file.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/converting-from-csv-to-shp-in-r" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/converting-from-csv-to-shp-in-r/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">04 Oct 2021</span>
         <h2 class="post-title"><a href="/blog/are-you-in">Are You In?</a></h2>
         <p class="post-excerpt">Sub-setting DataFrame rows.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/are-you-in" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/are-you-in/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">04 Sep 2021</span>
         <h2 class="post-title"><a href="/blog/fantasy-sci-fi-census">Fantasy SciFi Census!</a></h2>
         <p class="post-excerpt">Automating the processing of Excel files</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/fantasy-sci-fi-census" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/fantasy-sci-fi-census/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">30 Aug 2021</span>
         <h2 class="post-title"><a href="/blog/reminisce">Reminisce</a></h2>
         <p class="post-excerpt">Well, it brings back memories of a time over a decade and a half ago when photography was something magical and alive in me. When I ate, breathed, drank, slept, walked…</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/reminisce" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/reminisce/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">11 Jul 2021</span>
         <h2 class="post-title"><a href="/blog/the-gap">Closing the Creative Gap</a></h2>
         <p class="post-excerpt">Bridging ambition and work.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/the-gap" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/the-gap/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">05 Jul 2021</span>
         <h2 class="post-title"><a href="/blog/processing-videos-with-moviepy">Processing Videos with MoviePy</a></h2>
         <p class="post-excerpt">There are a number of video editing tools around. Some are graphical user interface based tools, while others are command line based tools. A number allow you to batch together…</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/processing-videos-with-moviepy" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/processing-videos-with-moviepy/img-01.png" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">24 Jun 2021</span>
         <h2 class="post-title"><a href="/blog/dates-and-times-with-pandas-datetimeindex">Dates and Times with pandas.DatetimeIndex</a></h2>
         <p class="post-excerpt">When working with data, one task that we might have to deal with often is manipulation of dates and times. The format provided in the dataset may not always be one which we can…</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/dates-and-times-with-pandas-datetimeindex" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/dates-and-times-with-pandas-datetimeindex/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">19 May 2021</span>
         <h2 class="post-title"><a href="/blog/parsing-a-text-column-with-python">Parsing a Text Column with Python</a></h2>
         <p class="post-excerpt">I recently had a project where I scraped salary data from Glassdoor.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/parsing-a-text-column-with-python" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/parsing-a-text-column-with-python/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">14 Oct 2019</span>
         <h2 class="post-title"><a href="/blog/calculated-values-in-new-column-with-pandas-and-sql">Calculated Values in New Column with Pandas and SQL</a></h2>
         <p class="post-excerpt">A question was posed to me on how to read in data from a text file into pandas and then generate a new column out of the existing data.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/calculated-values-in-new-column-with-pandas-and-sql" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/calculated-values-in-new-column-with-pandas-and-sql/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">28 Jun 2018</span>
         <h2 class="post-title"><a href="/blog/command-line-interface-photographs-conversion">Command Line Interface Photographs Conversion</a></h2>
         <p class="post-excerpt">There is something magical about working on the command line.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/command-line-interface-photographs-conversion" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/command-line-interface-photographs-conversion/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">14 Jun 2018</span>
         <h2 class="post-title"><a href="/blog/the-eternal-self-constraining-pseudo-student">The Eternal Self Constraining Pseudo Student</a></h2>
         <p class="post-excerpt">Should I read more? More manuals? More books? Should I watch more? More tutorials? More lessons? Should I listen more? More podcasts? Or should I just dive in and do? Iron out…</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/the-eternal-self-constraining-pseudo-student" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/the-eternal-self-constraining-pseudo-student/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">11 Jun 2018</span>
         <h2 class="post-title"><a href="/blog/wide-and-broad-or-narrow-and-deep">Wide and Broad, or Narrow and Deep?</a></h2>
         <p class="post-excerpt">The world of knowledge: it is so broad, and yet at the same time, it can get so deep.</p>
-      </li>
-      <li class="post-item">
+      </div>
+      <a class="post-thumb-link" href="/blog/wide-and-broad-or-narrow-and-deep" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/wide-and-broad-or-narrow-and-deep/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
+    <li class="post-card">
+      <div class="post-card-text">
         <span class="post-date">07 Jun 2018</span>
         <h2 class="post-title"><a href="/blog/rediscovering-the-joy-of-linux">Rediscovering the Joy of Linux*</a></h2>
         <p class="post-excerpt">Recently I installed Ubuntu 18.04 to dual boot on a troublesome laptop alongside Windows 10.</p>
-      </li>
+      </div>
+      <a class="post-thumb-link" href="/blog/rediscovering-the-joy-of-linux" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="/assets/blog/rediscovering-the-joy-of-linux/img-01.jpg" alt="" loading="lazy"></a>
+    </li>
   </ul>
 </div>
 

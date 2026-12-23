@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.11.0] - 2026-12-23
+
+### Added
+- **Blog Index Featured Hero & 2-Column Thumbnail Grid (#74)**:
+  - Extracted lead `image` and `image_alt` for every post in `src/Services/BlogService.php` and `apps/hub/scripts/build_blog.py`.
+  - Redesigned `src/Views/blog/index.php` and `apps/hub/blog.html` to feature the most recent post top-centre with a prominent 3:2 image, followed by subsequent posts in a centred 2-column grid with thumbnails beside each title (collapsing to 1 column on narrow screens).
+  - Added unit test assertions verifying featured image extraction and blog index hero/grid markup in `tests/run_unit_tests.php`.
+
 ## [0.10.3] - 2026-12-23
 
 ### Changed

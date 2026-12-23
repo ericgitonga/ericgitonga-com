@@ -196,19 +196,14 @@ SHARED_CSS = """
 """
 
 INDEX_CSS = """
-  .post-list{
-    list-style:none;
-    margin:0;
-    padding:0;
-    display:flex;
-    flex-direction:column;
-    gap:1.4rem;
+  .page{max-width:1040px;}
+  .blog-header{
+    text-align:center;
+    max-width:640px;
+    margin:0 auto 2.75rem;
   }
-  .post-item{
-    padding-bottom:1.4rem;
-    border-bottom:1px solid var(--line);
-  }
-  .post-item:last-child{border-bottom:none;}
+  .intro{margin:0 auto 1rem;}
+  .rss-link{margin:0;}
   .post-date{
     display:block;
     font-family:var(--mono);
@@ -216,23 +211,111 @@ INDEX_CSS = """
     letter-spacing:.1em;
     text-transform:uppercase;
     color:var(--ink-muted);
-    margin-bottom:.4rem;
+    margin-bottom:.35rem;
   }
+  .post-featured{
+    max-width:720px;
+    margin:0 auto 3rem;
+    padding-bottom:2.5rem;
+    border-bottom:1px solid var(--line);
+    text-align:center;
+  }
+  .post-featured-img-wrap{
+    display:block;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-featured-img{
+    width:100%;
+    aspect-ratio:3 / 2;
+    object-fit:cover;
+    display:block;
+    transition:transform .35s ease;
+  }
+  .post-featured:hover .post-featured-img{transform:scale(1.015);}
+  .post-featured-title{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(1.75rem,3.5vw,2.3rem);
+    line-height:1.15;
+    margin:0 0 .55rem;
+    text-wrap:balance;
+  }
+  .post-featured-title a{transition:color .15s ease;}
+  .post-featured:hover .post-featured-title a, .post-featured-title a:focus-visible{color:var(--accent);}
+  .post-featured .post-excerpt{
+    font-family:var(--serif);
+    font-size:1.05rem;
+    color:var(--ink-muted);
+    margin:0 auto;
+    max-width:38em;
+    line-height:1.5;
+  }
+  .post-grid{
+    list-style:none;
+    margin:0 auto;
+    padding:0;
+    max-width:980px;
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:1.75rem 2.25rem;
+  }
+  .post-card{
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) 124px;
+    gap:1rem;
+    align-items:start;
+    padding-bottom:1.5rem;
+    border-bottom:1px solid var(--line);
+  }
+  .post-card.no-thumb{grid-template-columns:1fr;}
+  .post-card-text{min-width:0;}
   .post-title{
     font-family:var(--serif);
     font-style:italic;
     font-weight:500;
-    font-size:1.5rem;
-    margin:0 0 .4rem;
+    font-size:1.25rem;
+    line-height:1.25;
+    margin:0 0 .35rem;
   }
   .post-title a{transition:color .15s ease;}
-  .post-item:hover .post-title a, .post-title a:focus-visible{color:var(--accent);}
-  .post-excerpt{
+  .post-card:hover .post-title a, .post-title a:focus-visible{color:var(--accent);}
+  .post-card .post-excerpt{
     font-family:var(--serif);
-    font-size:.98rem;
+    font-size:.92rem;
     color:var(--ink-muted);
     margin:0;
-    line-height:1.5;
+    line-height:1.45;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .post-thumb-link{
+    display:block;
+    overflow:hidden;
+    border:1px solid var(--line);
+    background:var(--ground-raised);
+  }
+  .post-thumb{
+    width:124px;
+    aspect-ratio:3 / 2;
+    object-fit:cover;
+    display:block;
+    transition:transform .3s ease;
+  }
+  .post-card:hover .post-thumb{transform:scale(1.03);}
+  @media (max-width:760px){
+    .post-grid{grid-template-columns:1fr; gap:1.5rem;}
+    .post-card{grid-template-columns:minmax(0, 1fr) 104px; gap:.85rem;}
+    .post-thumb{width:104px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .post-featured-img, .post-thumb{transition:none;}
+    .post-featured:hover .post-featured-img, .post-card:hover .post-thumb{transform:none;}
   }
 """
 
@@ -391,12 +474,28 @@ def load_post(path: Path) -> dict:
     date_val = meta["date"]
     if isinstance(date_val, str):
         date_val = dt.date.fromisoformat(date_val)
+    title_str = str(meta["title"])
+
+    image = str(meta["image"]).strip() if meta.get("image") else None
+    image_alt = str(meta["image_alt"]).strip() if meta.get("image_alt") else ""
+    img_m = re.search(r'<img\b[^>]*\bsrc="([^"]+)"[^>]*>', body_html, re.IGNORECASE)
+    if img_m:
+        if not image:
+            image = html.unescape(img_m.group(1))
+        if not image_alt:
+            alt_m = re.search(r'\balt="([^"]*)"', img_m.group(0), re.IGNORECASE)
+            if alt_m:
+                image_alt = html.unescape(alt_m.group(1))
+    if not image_alt:
+        image_alt = title_str
 
     return {
         "slug": slug,
-        "title": str(meta["title"]),
+        "title": title_str,
         "excerpt": str(meta["excerpt"]),
         "date": date_val,
+        "image": image,
+        "image_alt": image_alt,
         "body_html": body_html,
         "source": path.name,
     }
@@ -443,24 +542,65 @@ def page_shell(title: str, description: str, is_index: bool, extra_css: str, bod
 
 
 def render_index(posts: list[dict]) -> str:
+    featured = posts[0] if posts else None
+    subsequent = posts[1:]
+
+    featured_html = ""
+    if featured is not None:
+        safe_ft = html.escape(featured["title"])
+        safe_fe = html.escape(featured["excerpt"])
+        img_block = ""
+        if featured.get("image"):
+            img_block = (
+                f'    <a class="post-featured-img-wrap" href="/blog/{featured["slug"]}">\n'
+                f'      <img class="post-featured-img" src="{html.escape(featured["image"], quote=True)}"'
+                f' alt="{html.escape(featured["image_alt"], quote=True)}" fetchpriority="high">\n'
+                "    </a>\n"
+            )
+        featured_html = (
+            '  <article class="post-featured">\n'
+            f"{img_block}"
+            f'    <span class="post-date">{featured["date"]:%d %b %Y}</span>\n'
+            f'    <h2 class="post-featured-title"><a href="/blog/{featured["slug"]}">{safe_ft}</a></h2>\n'
+            f'    <p class="post-excerpt">{safe_fe}</p>\n'
+            "  </article>\n"
+        )
+
     items = []
-    for post in posts:
+    for post in subsequent:
         safe_title = html.escape(post["title"])
         safe_excerpt = html.escape(post["excerpt"])
+        has_thumb = bool(post.get("image"))
+        card_cls = "post-card" if has_thumb else "post-card no-thumb"
+        thumb_html = ""
+        if has_thumb:
+            thumb_html = (
+                f'\n      <a class="post-thumb-link" href="/blog/{post["slug"]}" tabindex="-1" aria-hidden="true">'
+                f'<img class="post-thumb" src="{html.escape(post["image"], quote=True)}" alt="" loading="lazy"></a>'
+            )
         items.append(
-            '      <li class="post-item">\n'
+            f'    <li class="{card_cls}">\n'
+            '      <div class="post-card-text">\n'
             f'        <span class="post-date">{post["date"]:%d %b %Y}</span>\n'
             f'        <h2 class="post-title"><a href="/blog/{post["slug"]}">{safe_title}</a></h2>\n'
             f'        <p class="post-excerpt">{safe_excerpt}</p>\n'
-            "      </li>"
+            f"      </div>{thumb_html}\n"
+            "    </li>"
         )
+
+    grid_html = ""
+    if items:
+        grid_html = '  <ul class="post-grid">\n' + "\n".join(items) + "\n  </ul>\n"
+
     body = (
         '<div class="page">\n'
-        "  <h1>Tech &amp; Art with Eric</h1>\n"
-        '  <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus,'
+        '  <header class="blog-header">\n'
+        "    <h1>Tech &amp; Art with Eric</h1>\n"
+        '    <p class="intro">Tech and art — software, photography, drawing, watercolour, and dudus,'
         " in whatever combination a given post needs.</p>\n"
-        '  <a class="rss-link" href="/feed.xml">RSS Feed</a>\n'
-        '  <ul class="post-list">\n' + "\n".join(items) + "\n  </ul>\n"
+        '    <a class="rss-link" href="/feed.xml">RSS Feed</a>\n'
+        "  </header>\n"
+        f"{featured_html}{grid_html}"
         "</div>"
     )
     return page_shell(

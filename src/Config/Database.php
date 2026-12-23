@@ -136,6 +136,34 @@ final class Database
                 failed_count INT UNSIGNED NOT NULL,
                 dispatched_at INT UNSIGNED NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_commenters (
+                email_hash VARCHAR(64) PRIMARY KEY,
+                email VARCHAR(191) NOT NULL,
+                display_name VARCHAR(80) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'pending',
+                approved_at INT UNSIGNED NULL,
+                revoked_at INT UNSIGNED NULL,
+                updated_at INT UNSIGNED NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_comments (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                slug VARCHAR(191) NOT NULL,
+                parent_id INT UNSIGNED NULL,
+                author_name VARCHAR(80) NOT NULL,
+                email_hash VARCHAR(64) NOT NULL,
+                author_email VARCHAR(191) NOT NULL,
+                is_author TINYINT(1) NOT NULL DEFAULT 0,
+                body_text TEXT NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'pending',
+                consent_notice_version VARCHAR(48) NOT NULL DEFAULT '2026-12-23',
+                created_at INT UNSIGNED NOT NULL,
+                moderated_at INT UNSIGNED NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            self::ensureIndex($pdo, 'mysql', 'blog_comments', 'idx_blog_comments_slug_status', '(slug, status, created_at)');
+            self::ensureIndex($pdo, 'mysql', 'blog_comments', 'idx_blog_comments_email_hash', '(email_hash)');
         } else {
             $pdo->exec("CREATE TABLE IF NOT EXISTS used_signatures (
                 sig TEXT PRIMARY KEY,
@@ -196,7 +224,52 @@ final class Database
                 failed_count INTEGER NOT NULL,
                 dispatched_at INTEGER NOT NULL
             )");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_commenters (
+                email_hash TEXT PRIMARY KEY,
+                email TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                approved_at INTEGER NULL,
+                revoked_at INTEGER NULL,
+                updated_at INTEGER NOT NULL
+            )");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS blog_comments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                slug TEXT NOT NULL,
+                parent_id INTEGER NULL,
+                author_name TEXT NOT NULL,
+                email_hash TEXT NOT NULL,
+                author_email TEXT NOT NULL,
+                is_author INTEGER NOT NULL DEFAULT 0,
+                body_text TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                consent_notice_version TEXT NOT NULL DEFAULT '2026-12-23',
+                created_at INTEGER NOT NULL,
+                moderated_at INTEGER NULL
+            )");
+
+            self::ensureIndex($pdo, 'sqlite', 'blog_comments', 'idx_blog_comments_slug_status', '(slug, status, created_at)');
+            self::ensureIndex($pdo, 'sqlite', 'blog_comments', 'idx_blog_comments_email_hash', '(email_hash)');
         }
+    }
+
+    private static function ensureIndex(PDO $pdo, string $driver, string $table, string $indexName, string $columnsSql): void
+    {
+        if ($driver === 'mysql') {
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?"
+            );
+            $stmt->execute([$table, $indexName]);
+            if ((int)$stmt->fetchColumn() === 0) {
+                $pdo->exec("CREATE INDEX `{$indexName}` ON `{$table}` {$columnsSql}");
+            }
+            return;
+        }
+
+        $pdo->exec("CREATE INDEX IF NOT EXISTS {$indexName} ON {$table} {$columnsSql}");
     }
 
     private static function ensureColumn(PDO $pdo, string $driver, string $table, string $column, string $definition): void
@@ -225,8 +298,9 @@ final class Database
      * - spam_rate_limits `_15m` buckets older than 24h (window_hour stores floor(ts/900))
      * - spam_rate_limits hourly buckets older than 48h (window_hour stores floor(ts/3600))
      * - blog_subscribers still `pending` more than 7 days past confirm token expiry
+     * - blog_comments still `pending` or `rejected` older than 30 days (approved comments & revoked commenters retained)
      *
-     * @return array{used_signatures: int, rate_15m: int, rate_hourly: int, abandoned_subscribers: int}
+     * @return array{used_signatures: int, rate_15m: int, rate_hourly: int, abandoned_subscribers: int, expired_comments: int}
      */
     public static function pruneExpiredOperationalRecords(?PDO $pdo = null, int $now = 0): array
     {
@@ -249,11 +323,16 @@ final class Database
         $subStmt = $db->prepare("DELETE FROM blog_subscribers WHERE status = 'pending' AND confirm_expires_at IS NOT NULL AND confirm_expires_at < ?");
         $subStmt->execute([$subCutoff]);
 
+        $commentCutoff = $ts - 2592000; // 30 days
+        $cmtStmt = $db->prepare("DELETE FROM blog_comments WHERE status IN ('pending', 'rejected') AND created_at < ?");
+        $cmtStmt->execute([$commentCutoff]);
+
         return [
             'used_signatures' => $sigStmt->rowCount(),
             'rate_15m' => $r15Stmt->rowCount(),
             'rate_hourly' => $rhStmt->rowCount(),
             'abandoned_subscribers' => $subStmt->rowCount(),
+            'expired_comments' => $cmtStmt->rowCount(),
         ];
     }
 }

@@ -1033,6 +1033,221 @@ it('BlogController renders double opt-in subscribe form on index and posts and f
     }
 });
 
+it('BlogCommentService enforces pending-first moderation, trusted auto-approval, revocation, and 1 plain-text URL cap (#79)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $db->exec('DELETE FROM blog_comments');
+    $db->exec('DELETE FROM blog_commenters');
+
+    // 1. Rejects 2 URLs, allows 1 plain-text URL
+    $twoUrls = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Check https://example.com and https://other.example.org',
+        null,
+        $db
+    );
+    assertTrue(!$twoUrls['success'], 'Rejects comment with 2 URLs');
+
+    $twoWww = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Check https://example.com and www.other.example.org',
+        null,
+        $db
+    );
+    assertTrue(!$twoWww['success'], 'Rejects comment combining http and www URLs');
+
+    // 2. First comment with 1 URL starts pending
+    $first = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Lovely spittlebug! My notes: https://example.com/bugs <script>alert(1)</script>',
+        null,
+        $db
+    );
+    assertTrue($first['success'] && $first['status'] === 'pending' && !$first['auto_approved'], 'First comment waits for approval');
+    assertEquals(0, \EricGitonga\Services\BlogCommentService::countApprovedForSlug('welcome', $db), 'Pending comment is not public');
+
+    // 3. Approve once does NOT trust email
+    $once = \EricGitonga\Services\BlogCommentService::approveComment((int)$first['comment_id'], false, $db);
+    assertTrue($once['success'] && !$once['email_trusted'], 'approve_once leaves email untrusted');
+
+    $second = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Second comment before email trust.',
+        null,
+        $db
+    );
+    assertTrue($second['success'] && $second['status'] === 'pending', 'Still pending after approve_once');
+
+    // 4. Approve & trust email -> subsequent comments auto-publish
+    $trust = \EricGitonga\Services\BlogCommentService::approveComment((int)$second['comment_id'], true, $db);
+    assertTrue($trust['success'] && $trust['email_trusted'], 'Approves and trusts email');
+
+    $third = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Third comment auto-publishes immediately!',
+        null,
+        $db
+    );
+    assertTrue($third['success'] && $third['status'] === 'approved' && $third['auto_approved'], 'Trusted email auto-publishes');
+
+    // 5. Revoke auto-approval -> next comment goes back to pending
+    $rev = \EricGitonga\Services\BlogCommentService::rejectAndRevoke((int)$third['comment_id'], $db);
+    assertTrue($rev['success'] && !empty($rev['email_revoked']), 'Rejects and revokes email trust');
+
+    $fourth = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Amina Wanjiku',
+        'amina@example.com',
+        'Fourth comment requires moderation again after revoke.',
+        null,
+        $db
+    );
+    assertTrue($fourth['success'] && $fourth['status'] === 'pending' && !$fourth['auto_approved'], 'Revoked email must wait for moderation');
+
+    // Never overwrite revoked commenter status back to pending on submission
+    $trustRow = \EricGitonga\Services\BlogCommentService::listCommenters('revoked', 10, $db);
+    assertEquals(1, count($trustRow), 'Revoked commenter record remains revoked');
+
+    // 6. Manual email restore works
+    $restore = \EricGitonga\Services\BlogCommentService::setCommenterStatusByEmail('amina@example.com', 'approved', $db);
+    assertTrue($restore['success'] && $restore['email_status'] === 'approved', 'Manual restore approves email again');
+});
+
+it('BlogCommentService builds multi-level reply trees, rejects invalid parents, and prunes expired records (#79)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $db->exec('DELETE FROM blog_comments');
+    $db->exec('DELETE FROM blog_commenters');
+
+    // Cross-slug or unapproved parent rejected
+    $root = \EricGitonga\Services\BlogCommentService::submitComment('welcome', 'Reader One', 'r1@example.com', 'Root comment', null, $db);
+    $badPending = \EricGitonga\Services\BlogCommentService::submitComment('welcome', 'Reader Two', 'r2@example.com', 'Reply to pending', (int)$root['comment_id'], $db);
+    assertTrue(!$badPending['success'], 'Rejects reply to unapproved comment');
+
+    \EricGitonga\Services\BlogCommentService::approveComment((int)$root['comment_id'], true, $db);
+    $badSlug = \EricGitonga\Services\BlogCommentService::submitComment('are-you-in', 'Reader Two', 'r2@example.com', 'Wrong slug reply', (int)$root['comment_id'], $db);
+    assertTrue(!$badSlug['success'], 'Rejects reply to comment on a different post');
+
+    // Build 3-level nested reply thread including Author reply
+    $lvl1 = \EricGitonga\Services\BlogCommentService::postAuthorReply('welcome', (int)$root['comment_id'], 'Thanks for reading!', $db);
+    assertTrue($lvl1['success'] && !empty($lvl1['is_author']), 'Author reply succeeds');
+
+    $lvl2 = \EricGitonga\Services\BlogCommentService::submitComment('welcome', 'Reader One', 'r1@example.com', 'Great to be here <a href="https://evil.test">x</a>', (int)$lvl1['comment_id'], $db);
+    assertTrue($lvl2['success'] && $lvl2['auto_approved'], 'Trusted reader replies at depth 2');
+
+    $lvl3 = \EricGitonga\Services\BlogCommentService::postAuthorReply('welcome', (int)$lvl2['comment_id'], 'Glad you enjoyed it!', $db);
+    assertTrue($lvl3['success'], 'Author replies at depth 3');
+
+    $tree = \EricGitonga\Services\BlogCommentService::getApprovedTreeForSlug('welcome', $db);
+    assertEquals(1, count($tree), 'One root node');
+    assertEquals('Thanks for reading!', $tree[0]['children'][0]['body_text'], 'Depth 1 child attached');
+    assertTrue($tree[0]['children'][0]['is_author'], 'Depth 1 marks Author');
+    assertEquals((int)$lvl2['comment_id'], $tree[0]['children'][0]['children'][0]['id'], 'Depth 2 child attached');
+    assertEquals((int)$lvl3['comment_id'], $tree[0]['children'][0]['children'][0]['children'][0]['id'], 'Depth 3 child attached');
+    assertTrue(!array_key_exists('author_email', $tree[0]), 'Public tree never exposes author_email');
+
+    // Orphan promotion when parent is rejected
+    \EricGitonga\Services\BlogCommentService::rejectComment((int)$root['comment_id'], $db);
+    $orphanTree = \EricGitonga\Services\BlogCommentService::getApprovedTreeForSlug('welcome', $db);
+    assertEquals((int)$lvl1['comment_id'], $orphanTree[0]['id'], 'Orphaned approved reply promoted to root');
+
+    // 30-day pruning removes old pending/rejected comments, keeps approved and revoked commenters
+    \EricGitonga\Services\BlogCommentService::setCommenterStatusByEmail('spam@example.com', 'revoked', $db);
+    $oldTs = time() - 3000000;
+    $db->prepare("INSERT INTO blog_comments (slug, parent_id, author_name, email_hash, author_email, is_author, body_text, status, created_at) VALUES ('welcome', NULL, 'Old', 'h', 'o@example.com', 0, 'Old rejected', 'rejected', ?)")->execute([$oldTs]);
+    $db->prepare("INSERT INTO blog_comments (slug, parent_id, author_name, email_hash, author_email, is_author, body_text, status, created_at) VALUES ('welcome', NULL, 'Keep', 'h2', 'k@example.com', 0, 'Old approved', 'approved', ?)")->execute([$oldTs]);
+
+    $pruned = \EricGitonga\Config\Database::pruneExpiredOperationalRecords($db, time());
+    assertEquals(1, $pruned['expired_comments'], 'Prunes expired pending/rejected comments older than 30 days');
+    assertEquals(4, \EricGitonga\Services\BlogCommentService::countApprovedForSlug('welcome', $db), 'Approved comments preserved after pruning');
+    assertEquals(1, count(\EricGitonga\Services\BlogCommentService::listCommenters('revoked', 10, $db)), 'Revoked commenters preserved after pruning');
+});
+
+it('BlogController renders threaded comments UI, prefetch-safe moderation, and fail-closed admin endpoints (#80, #81)', function () {
+    $db = \EricGitonga\Config\Database::getPdo();
+    $db->exec('DELETE FROM blog_comments');
+    $db->exec('DELETE FROM blog_commenters');
+
+    $c = \EricGitonga\Services\BlogCommentService::submitComment(
+        'welcome',
+        'Njeri Kamau',
+        'njeri@example.com',
+        "Hello <b>world</b> https://example.com/photo",
+        null,
+        $db
+    );
+    $cid = (int)$c['comment_id'];
+    $tok = \EricGitonga\Services\BlogCommentService::generateModerationToken($cid, 'approve');
+    $parsed = \EricGitonga\Services\BlogCommentService::verifyModerationToken($tok);
+    assertTrue($parsed !== null && $parsed['comment_id'] === $cid && $parsed['action'] === 'approve', 'Validates signed moderation token');
+    assertEquals(null, \EricGitonga\Services\BlogCommentService::verifyModerationToken($tok . 'x'), 'Rejects tampered moderation token');
+
+    $ctrl = new \EricGitonga\Controllers\BlogController();
+    $origMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+    $origGet = $_GET;
+    $origPost = $_POST;
+    $origAuth = $_SERVER['HTTP_AUTHORIZATION'] ?? null;
+    try {
+        // GET never mutates state
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_GET = ['token' => $tok];
+        $_POST = [];
+        ob_start();
+        $ctrl->commentModeration();
+        $getHtml = ob_get_clean();
+        assertTrue(str_contains($getHtml, 'method="POST"'), 'Moderation GET renders POST confirmation form');
+        assertEquals('pending', \EricGitonga\Services\BlogCommentService::getCommentById($cid, $db)['status'], 'Moderation GET does NOT approve comment');
+
+        // POST executes approval
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_GET = [];
+        $_POST = ['token' => $tok];
+        ob_start();
+        $ctrl->commentModeration();
+        $postModHtml = ob_get_clean();
+        assertTrue(str_contains($postModHtml, 'Moderation Complete'), 'Moderation POST completes approval');
+        assertEquals('approved', \EricGitonga\Services\BlogCommentService::getCommentById($cid, $db)['status'], 'Moderation POST approves comment');
+
+        // Rendered welcome post escapes HTML, leaves URL unlinked, shows private email link, omits Resend
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        ob_start();
+        $ctrl->post(['slug' => 'welcome']);
+        $postHtml = ob_get_clean();
+        assertTrue(str_contains($postHtml, 'id="blog-comments"'), 'Post renders comments section');
+        assertTrue(str_contains($postHtml, 'action="/api/blog/comments"'), 'Post renders comment form');
+        assertTrue(str_contains($postHtml, 'Or reply privately by email'), 'Post renders private email link');
+        assertTrue(str_contains($postHtml, '&lt;b&gt;world&lt;/b&gt; https://example.com/photo'), 'Escapes HTML and renders URL as plain text');
+        assertTrue(!str_contains($postHtml, '<a href="https://example.com/photo"'), 'Does NOT auto-link URL in comment');
+        assertTrue(preg_match('/<section class="blog-comments".*?<\/section>/s', $postHtml, $cm) === 1, 'Comments section matched');
+        assertTrue(!str_contains($cm[0], '(such as Resend)'), 'Comments consent omits Resend name');
+
+        // Admin comment endpoints fail closed
+        putenv('BLOG_ADMIN_TOKEN=');
+        $_ENV['BLOG_ADMIN_TOKEN'] = '';
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        unset($_SERVER['HTTP_AUTHORIZATION']);
+        ob_start();
+        $ctrl->adminCommentsList();
+        $failOut = json_decode(ob_get_clean(), true);
+        assertTrue(is_array($failOut) && !$failOut['success'], 'adminCommentsList fails closed without token');
+    } finally {
+        putenv('BLOG_ADMIN_TOKEN');
+        unset($_ENV['BLOG_ADMIN_TOKEN']);
+        $_GET = $origGet;
+        $_POST = $origPost;
+        if ($origMethod === null) unset($_SERVER['REQUEST_METHOD']); else $_SERVER['REQUEST_METHOD'] = $origMethod;
+        if ($origAuth === null) unset($_SERVER['HTTP_AUTHORIZATION']); else $_SERVER['HTTP_AUTHORIZATION'] = $origAuth;
+    }
+});
+
 echo "\n────────────────────────────────────────────────────────────\n";
 echo "Tests Passed: {$passed} | Tests Failed: {$failed}\n";
 echo "────────────────────────────────────────────────────────────\n";

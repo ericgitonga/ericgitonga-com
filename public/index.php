@@ -51,9 +51,15 @@ $router->get('/blog', [BlogController::class, 'index']);
 $router->get('/blog/confirm', [BlogController::class, 'confirm']);
 $router->get('/blog/unsubscribe', [BlogController::class, 'unsubscribe']);
 $router->post('/blog/unsubscribe', [BlogController::class, 'unsubscribe']);
+$router->get('/blog/comment-action', [BlogController::class, 'commentModeration']);
+$router->post('/blog/comment-action', [BlogController::class, 'commentModeration']);
 $router->post('/api/blog/subscribe', [BlogController::class, 'subscribe']);
+$router->post('/api/blog/comments', [BlogController::class, 'submitComment']);
 $router->post('/api/blog/admin/import', [BlogController::class, 'adminImport']);
 $router->post('/api/blog/admin/notify', [BlogController::class, 'adminNotify']);
+$router->post('/api/blog/admin/comments/list', [BlogController::class, 'adminCommentsList']);
+$router->post('/api/blog/admin/comments/moderate', [BlogController::class, 'adminCommentsModerate']);
+$router->post('/api/blog/admin/comments/reply', [BlogController::class, 'adminCommentsReply']);
 $router->get('/blog/{slug}', [BlogController::class, 'post']);
 
 // ── Dudus Companion ──

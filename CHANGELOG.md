@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.11.1] - 2026-12-23
+
+### Changed
+- **Blog Post Top Navigation (#76)**:
+  - Replaced the breadcrumb bar at the top of each post with the same 3-column navigation (`← Previous` | `↑ Back to Blog` | `Next →`) shown at the bottom, in both `src/Views/blog/post.php` and `apps/hub/scripts/build_blog.py`.
+  - Updated unit test assertions in `tests/run_unit_tests.php` to verify top and bottom navigation.
+
 ## [0.11.0] - 2026-12-23
 
 ### Added

@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.12.0] - 2026-12-23
+
+### Added
+- **Self-Hosted Threaded Blog Comments & Trusted-Email Moderation (#78, #79, #80, #81)**:
+  - Added `blog_commenters` and `blog_comments` tables (MySQL & SQLite) with indexes in `src/Config/Database.php` and 30-day pruning for pending/rejected comments while preserving approved comments and revoked email records (#79).
+  - Added `src/Services/BlogCommentService.php` enforcing up to 1 plain-text (unlinked, HTML-escaped) URL per comment, multi-level reply trees (with cycle guard and orphan promotion), pending-first moderation with trusted-email auto-approval, manual revocation, Author replies, and signed 14-day moderation tokens (#79).
+  - Added `src/Views/blog/_comments.php` (multi-level replies, `AUTHOR` badge, `Reply` button, `Or reply privately by email` link, 7-layer `AntiSpamGate` integration, Kenya DPA 2019 notice), prefetch-safe `src/Views/blog/comment-moderation.php` (`GET` confirmation form + `POST` execution), and routes in `public/index.php` and `src/Controllers/BlogController.php` (#80).
+  - Added fail-closed Bearer-token-protected admin endpoints (`POST /api/blog/admin/comments/list`, `/moderate`, `/reply`) and `scripts/manage_comments.py` CLI (#81).
+  - Added comprehensive unit tests covering moderation, trusted auto-approval, revocation, multi-level threading, plain-text URL cap, pruning, prefetch-safe moderation, and fail-closed admin auth.
+
 ## [0.11.1] - 2026-12-23
 
 ### Changed

@@ -221,6 +221,8 @@ $renderPostNav = static function (string $extraClass, string $ariaLabel) use ($p
     <?= $post['body_html'] ?>
   </div>
 
+  <?php require __DIR__ . '/_comments.php'; ?>
+
   <?php require __DIR__ . '/_subscribe.php'; ?>
 
   <?php $renderPostNav('', 'Post navigation'); ?>

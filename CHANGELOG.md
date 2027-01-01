@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org) (pre-1.0: MINOR = new featu
 behaviour, PATCH = fixes/docs/housekeeping). One shared version across every app in `apps/` — any
 change to any component bumps this same number, by design (see README's "Versioning" section).
 
+## [0.12.1] - 2027-01-01
+
+### Fixed
+- **Full-Screen Gallery Modal on Desktop & Mobile**:
+  - Added shared `public/assets/css/gallery.css` restoring full-viewport (`100dvw` × `100dvh`) gallery modal layout, `object-fit: contain` image stage wrapper (`.gallery-stage`), high-contrast safe-area-aware controls, thumbnail strip styling, background scroll lock, and shared album grid styles across Daguerreotypes, Drops, Daubs, and Dutraits.
+  - Excluded `#gallery-modal` from the generic `dialog[id$="modal"]` rule in `public/assets/css/brand.css` so it is no longer shrunk to `34rem` with zoomed/overflowing images.
+  - Updated `public/assets/gallery.js` with `.gallery-stage`, horizontal touch swipe navigation, safe `requestFullscreen()` promise handling, and single-item prev/next hiding.
+  - Wired cache-busted `/assets/css/gallery.css?v=0.12.1` and `/assets/gallery.js?v=0.12.1` into `HubController` (`daguerreotypes`, `daubs`, `drops`), `DudusController` (`dutraits`), and their views, removing duplicate inline album grid CSS.
+  - Added unit test verifying gallery stylesheet rules, `brand.css` selector exclusion, `gallery.js` stage/swipe hooks, and controller asset wiring.
+
 ## [0.12.0] - 2026-12-23
 
 ### Added

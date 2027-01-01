@@ -47,41 +47,6 @@
     height: 1px;
     background: var(--line);
   }
-  .album-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 1.25rem;
-  }
-  .album-card {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 0;
-    text-align: left;
-    color: inherit;
-  }
-  .album-thumb {
-    width: 100%;
-    aspect-ratio: 3/2;
-    object-fit: cover;
-    background: var(--ground-raised);
-    border: 1px solid var(--line);
-    transition: transform .2s ease;
-  }
-  .album-card:hover .album-thumb { transform: scale(1.03); }
-  .album-title {
-    font-family: var(--serif);
-    font-size: 1.15rem;
-    font-style: italic;
-  }
-  .album-count {
-    font-family: var(--mono);
-    font-size: .7rem;
-    color: var(--ink-muted);
-  }
 </style>
 
 <div class="plate-page">
@@ -95,7 +60,7 @@
   </section>
 </div>
 
-<script src="/assets/gallery.js" defer></script>
+<script src="/assets/gallery.js?v=0.12.1" defer></script>
 <script defer>
   document.addEventListener('DOMContentLoaded', function () {
     if (typeof initGallery === 'function') {

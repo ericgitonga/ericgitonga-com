@@ -25,6 +25,7 @@ final class DudusController
         $title = 'Dutraits — Dudu Portraits — Eric Gitonga';
         $description = 'Macro photography albums of Kenya\'s tiniest wildlife.';
         $currentSection = 'dudus';
+        $extraCss = '<link rel="stylesheet" href="/assets/css/gallery.css?v=0.12.1">';
 
         ob_start();
         require dirname(__DIR__) . '/Views/gallery/dutraits.php';

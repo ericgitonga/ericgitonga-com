@@ -1248,6 +1248,47 @@ it('BlogController renders threaded comments UI, prefetch-safe moderation, and f
     }
 });
 
+it('Gallery modal uses full-viewport uncropped CSS, excludes brand dialog limit, and loads across all 4 plates', function () {
+    $root = dirname(__DIR__);
+    $galleryCss = (string)file_get_contents($root . '/public/assets/css/gallery.css');
+    foreach ([
+        'dialog#gallery-modal',
+        '100dvw',
+        '100dvh',
+        'max-width: none',
+        'max-height: none',
+        '.gallery-stage',
+        '.gallery-image',
+        'object-fit: contain',
+        '.album-thumb img',
+        '@media (max-width: 640px)',
+    ] as $needle) {
+        assertTrue(str_contains($galleryCss, $needle), "gallery.css missing: {$needle}");
+    }
+
+    $brandCss = (string)file_get_contents($root . '/public/assets/css/brand.css');
+    assertTrue(str_contains($brandCss, 'dialog[id$="modal"]:not(#gallery-modal)'), 'brand.css must exclude #gallery-modal from generic modal sizing');
+
+    $galleryJs = (string)file_get_contents($root . '/public/assets/gallery.js');
+    assertTrue(str_contains($galleryJs, 'gallery-stage'), 'gallery.js must render .gallery-stage wrapper');
+    assertTrue(str_contains($galleryJs, 'touchstart') && str_contains($galleryJs, 'touchend'), 'gallery.js must support touch swipe navigation');
+
+    $hubCtrl = new \EricGitonga\Controllers\HubController();
+    $dudusCtrl = new \EricGitonga\Controllers\DudusController();
+    foreach ([
+        'daguerreotypes' => fn() => $hubCtrl->daguerreotypes(),
+        'daubs' => fn() => $hubCtrl->daubs(),
+        'drops' => fn() => $hubCtrl->drops(),
+        'dutraits' => fn() => $dudusCtrl->dutraits(),
+    ] as $label => $render) {
+        ob_start();
+        $render();
+        $html = ob_get_clean();
+        assertTrue(str_contains($html, '/assets/css/gallery.css?v=0.12.1'), "{$label} must load gallery.css?v=0.12.1");
+        assertTrue(str_contains($html, '/assets/gallery.js?v=0.12.1'), "{$label} must load gallery.js?v=0.12.1");
+    }
+});
+
 echo "\n────────────────────────────────────────────────────────────\n";
 echo "Tests Passed: {$passed} | Tests Failed: {$failed}\n";
 echo "────────────────────────────────────────────────────────────\n";

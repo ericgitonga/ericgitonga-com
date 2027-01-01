@@ -105,7 +105,7 @@
   // entirely rather than wiring up a control that can't do anything.
   var FULLSCREEN_SUPPORTED = typeof document.documentElement.requestFullscreen === 'function';
 
-  var modal, modalFigure, modalImg, modalCaption, modalThumbs, fullscreenBtn;
+  var modal, modalFigure, modalStage, modalImg, modalCaption, modalThumbs, prevBtn, nextBtn, fullscreenBtn;
   var currentAlbums, currentAlbumIndex, currentImageIndex;
 
   function ensureModal() {
@@ -124,27 +124,32 @@
         (FULLSCREEN_SUPPORTED
           ? '<button type="button" class="modal-fullscreen" data-gallery-fullscreen aria-label="Enter fullscreen">' + EXPAND_ICON + '</button>'
           : '') +
-        '<button type="button" class="gallery-nav gallery-prev" data-gallery-prev aria-label="Previous item">‹</button>' +
-        '<button type="button" class="gallery-nav gallery-next" data-gallery-next aria-label="Next item">›</button>' +
-        '<img class="gallery-image" alt="">' +
+        '<div class="gallery-stage" data-gallery-stage>' +
+          '<button type="button" class="gallery-nav gallery-prev" data-gallery-prev aria-label="Previous item">‹</button>' +
+          '<img class="gallery-image" alt="">' +
+          '<button type="button" class="gallery-nav gallery-next" data-gallery-next aria-label="Next item">›</button>' +
+        '</div>' +
         '<figcaption class="gallery-caption"></figcaption>' +
         '<div class="gallery-thumbs" data-gallery-thumbs></div>' +
       '</figure>';
     document.body.appendChild(modal);
 
     modalFigure = modal.querySelector('.gallery-figure');
+    modalStage = modal.querySelector('[data-gallery-stage]');
     modalImg = modal.querySelector('.gallery-image');
     modalCaption = modal.querySelector('.gallery-caption');
     modalThumbs = modal.querySelector('[data-gallery-thumbs]');
+    prevBtn = modal.querySelector('[data-gallery-prev]');
+    nextBtn = modal.querySelector('[data-gallery-next]');
     fullscreenBtn = modal.querySelector('[data-gallery-fullscreen]');
 
     modal.querySelector('[data-gallery-close]').addEventListener('click', function () {
       modal.close();
     });
-    modal.querySelector('[data-gallery-prev]').addEventListener('click', function () {
+    prevBtn.addEventListener('click', function () {
       step(-1);
     });
-    modal.querySelector('[data-gallery-next]').addEventListener('click', function () {
+    nextBtn.addEventListener('click', function () {
       step(1);
     });
     if (fullscreenBtn) {
@@ -156,11 +161,37 @@
           // ("Dialog elements are invalid") since it's already promoted to
           // the top layer by showModal() — fullscreen a child instead. The
           // figure still expands to fill the whole screen either way.
-          modalFigure.requestFullscreen();
+          var req = modalFigure.requestFullscreen();
+          if (req && typeof req.catch === 'function') {
+            req.catch(function () {});
+          }
         }
       });
       document.addEventListener('fullscreenchange', updateFullscreenButton);
     }
+
+    var touchStartX = null;
+    var touchStartY = null;
+    modalStage.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) {
+        touchStartX = null;
+        touchStartY = null;
+        return;
+      }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    modalStage.addEventListener('touchend', function (e) {
+      if (touchStartX === null || touchStartY === null || e.changedTouches.length !== 1) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      var dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+        step(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
     modal.addEventListener('click', function (e) {
       if (e.target === modal) modal.close();
     });
@@ -198,9 +229,12 @@
   function renderImage() {
     var album = currentAlbums[currentAlbumIndex];
     var image = album.images[currentImageIndex];
+    var singleItem = album.images.length <= 1;
     modalImg.src = image.url;
     modalImg.alt = album.title + ' — item ' + (currentImageIndex + 1) + ' of ' + album.images.length;
     modalCaption.textContent = album.title + ' — ' + (currentImageIndex + 1) + ' / ' + album.images.length;
+    if (prevBtn) prevBtn.hidden = singleItem;
+    if (nextBtn) nextBtn.hidden = singleItem;
     updateActiveThumb();
   }
 

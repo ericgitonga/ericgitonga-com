@@ -1,0 +1,303 @@
+/* Shared album grid & full-screen lightbox styles for Daguerreotypes, Drops, Daubs, and Dutraits. */
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.25rem;
+}
+
+.album-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .45rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.album-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+}
+
+.album-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .3s ease;
+}
+
+.album-card:hover .album-thumb img,
+.album-card:focus-visible .album-thumb img {
+  transform: scale(1.04);
+}
+
+.album-title {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.album-count {
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .06em;
+  color: var(--ink-muted);
+}
+
+.gallery-updated {
+  margin-top: 1.5rem;
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .04em;
+  color: var(--ink-muted);
+}
+
+.gallery-empty {
+  font-family: var(--serif);
+  color: var(--ink-muted);
+}
+
+/* Lock background page scrolling while the gallery modal is open. */
+body:has(dialog#gallery-modal[open]) {
+  overflow: hidden;
+}
+
+/* Full-screen <dialog> lightbox (do not set display: flex on dialog itself
+   so closed dialogs keep the browser's default display: none). */
+dialog#gallery-modal {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  inset: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+dialog#gallery-modal::backdrop {
+  background: rgba(20, 17, 10, .92);
+}
+
+.gallery-figure {
+  margin: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+.gallery-figure:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+}
+
+.gallery-figure:fullscreen .gallery-caption {
+  color: rgba(243, 239, 227, .82);
+}
+
+/* Dedicated stage wrapper + absolutely positioned img prevents Safari/mobile
+   flexbox replaced-element overflow so the entire photo is always contained. */
+.gallery-stage {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+.gallery-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: #000;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+dialog#gallery-modal .modal-close,
+dialog#gallery-modal .modal-fullscreen {
+  float: none;
+  position: absolute;
+  top: calc(.7rem + env(safe-area-inset-top, 0px));
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgba(36, 31, 22, .65);
+  color: #f3efe3;
+  border: 1px solid rgba(243, 239, 227, .18);
+  z-index: 3;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease;
+}
+
+dialog#gallery-modal .modal-close {
+  right: calc(.75rem + env(safe-area-inset-right, 0px));
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+dialog#gallery-modal .modal-fullscreen {
+  right: calc(3.6rem + env(safe-area-inset-right, 0px));
+}
+
+dialog#gallery-modal .modal-fullscreen svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+dialog#gallery-modal .modal-close:hover,
+dialog#gallery-modal .modal-close:focus-visible,
+dialog#gallery-modal .modal-fullscreen:hover,
+dialog#gallery-modal .modal-fullscreen:focus-visible {
+  background: rgba(36, 31, 22, .9);
+  color: #fff;
+}
+
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: rgba(36, 31, 22, .6);
+  color: #f3efe3;
+  border: 1px solid rgba(243, 239, 227, .18);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease;
+}
+
+.gallery-nav:hover,
+.gallery-nav:focus-visible {
+  background: rgba(36, 31, 22, .9);
+}
+
+.gallery-nav[hidden] {
+  display: none;
+}
+
+.gallery-prev {
+  left: calc(.65rem + env(safe-area-inset-left, 0px));
+}
+
+.gallery-next {
+  right: calc(.65rem + env(safe-area-inset-right, 0px));
+}
+
+.gallery-caption {
+  flex: none;
+  padding: .65rem 1rem 0;
+  font-family: var(--mono);
+  font-size: .74rem;
+  letter-spacing: .04em;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.gallery-thumbs {
+  display: flex;
+  flex: none;
+  justify-content: safe center;
+  gap: .5rem;
+  padding: .55rem .8rem calc(.85rem + env(safe-area-inset-bottom, 0px));
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.gallery-thumb {
+  flex: none;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: .25rem;
+  overflow: hidden;
+  cursor: pointer;
+  background: #000;
+  opacity: .55;
+  transition: opacity .15s ease, border-color .15s ease;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-thumb:hover,
+.gallery-thumb:focus-visible {
+  opacity: .85;
+}
+
+.gallery-thumb.is-active {
+  opacity: 1;
+  border-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .album-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1rem;
+  }
+
+  .gallery-nav {
+    width: 2.35rem;
+    height: 2.35rem;
+    font-size: 1.4rem;
+  }
+
+  .gallery-caption {
+    font-size: .7rem;
+    padding: .55rem .75rem 0;
+  }
+
+  .gallery-thumb {
+    width: 3rem;
+    height: 3rem;
+  }
+}

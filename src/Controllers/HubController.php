@@ -25,6 +25,7 @@ final class HubController
         $title = 'Daguerreotypes — Eric Gitonga';
         $description = 'Photographs — landscapes, portraits, and documentary moments.';
         $currentSection = 'daguerreotypes';
+        $extraCss = '<link rel="stylesheet" href="/assets/css/gallery.css?v=0.12.1">';
 
         ob_start();
         require dirname(__DIR__) . '/Views/gallery/daguerreotypes.php';
@@ -38,6 +39,7 @@ final class HubController
         $title = 'Daubs — Eric Gitonga';
         $description = 'Drawings, watercolours, and marks made for their own sake.';
         $currentSection = 'daubs';
+        $extraCss = '<link rel="stylesheet" href="/assets/css/gallery.css?v=0.12.1">';
 
         ob_start();
         require dirname(__DIR__) . '/Views/hub/daubs.php';
@@ -64,6 +66,7 @@ final class HubController
         $title = 'Drops — Eric Gitonga';
         $description = 'High-speed water droplet collision art — liquid sculptures captured in a fraction of a millisecond.';
         $currentSection = 'drops';
+        $extraCss = '<link rel="stylesheet" href="/assets/css/gallery.css?v=0.12.1">';
 
         ob_start();
         require dirname(__DIR__) . '/Views/gallery/drops.php';

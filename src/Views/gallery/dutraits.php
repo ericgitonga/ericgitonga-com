@@ -66,7 +66,7 @@
   </section>
 </div>
 
-<script src="/assets/gallery.js" defer></script>
+<script src="/assets/gallery.js?v=0.12.1" defer></script>
 <script defer>
   document.addEventListener('DOMContentLoaded', function () {
     if (typeof initGallery === 'function') {

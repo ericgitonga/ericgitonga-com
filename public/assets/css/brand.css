@@ -116,7 +116,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 /* ── Modals (<dialog>) ─────────────────────────────────────────────────────── */
-dialog[id$="modal"] {
+dialog[id$="modal"]:not(#gallery-modal) {
   max-width: 34rem;
   width: calc(100% - 2.5rem);
   border: 1px solid var(--line);
@@ -126,17 +126,17 @@ dialog[id$="modal"] {
   color: var(--ink);
   font-family: var(--label);
 }
-dialog[id$="modal"]::backdrop {
+dialog[id$="modal"]:not(#gallery-modal)::backdrop {
   background: rgba(36, 31, 22, .5);
 }
-dialog[id$="modal"] h3 {
+dialog[id$="modal"]:not(#gallery-modal) h3 {
   font-family: var(--serif);
   font-style: italic;
   font-weight: 500;
   font-size: 1.8rem;
   margin: 0 0 .9rem;
 }
-dialog[id$="modal"] p {
+dialog[id$="modal"]:not(#gallery-modal) p {
   font-family: var(--serif);
   font-size: 1.05rem;
   line-height: 1.55;
